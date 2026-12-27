@@ -1,1 +1,45 @@
 @import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-block: var(--block);
+  --color-rare: var(--rare);
+  --color-rare-ink: var(--rare-ink);
+  --color-past-ink: var(--past-ink);
+  --color-accent: var(--accent);
+}
+
+/* Colour means one thing: red is rare. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #141416);
+  --panel: light-dark(#f6f6f7, #1d1d21);
+  --ink: light-dark(#17171a, #f3f3f5);
+  --mute: light-dark(#62626b, #a3a3ad);
+  --line: light-dark(#e4e4e8, #303037);
+  --block: light-dark(#ececef, #2b2b31);
+  --rare: light-dark(#ffdcd7, #5a1d1b);
+  --rare-ink: light-dark(#7d1410, #ffd9d4);
+  --past-ink: light-dark(#73737c, #85858f);
+  --accent: light-dark(#d0271f, #ff6a5e);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+button:not(:disabled),
+summary {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

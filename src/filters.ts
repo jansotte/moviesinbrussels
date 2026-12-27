@@ -1,0 +1,47 @@
+import type { PassId } from "./cinemas";
+import type { CinemaView, ShowingView, View } from "./view";
+
+export const PASSES: PassId[] = ["cineville", "ugc_unlimited"];
+export const AUDIO = ["original", "fr", "nl"] as const;
+export const SUBTITLES = ["fr", "nl", "en"] as const;
+
+export interface Filters {
+  release: "all" | "wide" | "rare";
+  /** Excluded rather than included, so that a cinema added later shows up. */
+  hidden: string[];
+  /** Cinemas accepting any of these passes; empty means no condition. */
+  passes: PassId[];
+  audio: string[];
+  subtitles: string[];
+}
+
+export const noFilters: Filters = { release: "all", hidden: [], passes: [], audio: [], subtitles: [] };
+
+export const accepts = (c: CinemaView, pass: PassId) => c.passes[pass].status === "accepted";
+
+export const showsCinema = (c: CinemaView, f: Filters) =>
+  !f.hidden.includes(c.id) && (f.passes.length === 0 || f.passes.some((p) => accepts(c, p)));
+
+export function showsScreening(s: ShowingView, cinema: CinemaView, films: View["films"], f: Filters): boolean {
+  if (!showsCinema(cinema, f)) return false;
+  if (f.passes.length && !f.passes.some((p) => accepts(cinema, p) && !s.passExceptions.includes(p))) return false;
+  if (f.release !== "all" && !s.filmIds.some((id) => films[id].release === f.release)) return false;
+  // A film without dialogue suits every language.
+  if (s.audio === "silent") return true;
+  if (f.audio.length && !f.audio.includes(s.audio)) return false;
+  return f.subtitles.length === 0 || f.subtitles.some((l) => s.subtitles?.includes(l));
+}
+
+/** Stacks overlapping blocks: returns the lane of each one, in the order given. */
+export function lanes(blocks: { start: number; end: number }[]): number[] {
+  const ends: number[] = [];
+  return blocks.map(({ start, end }) => {
+    const free = ends.findIndex((e) => e <= start);
+    const lane = free < 0 ? ends.length : free;
+    ends[lane] = end;
+    return lane;
+  });
+}
+
+export const clock = (minutes: number) =>
+  `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;

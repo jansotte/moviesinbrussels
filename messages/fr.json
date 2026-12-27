@@ -1,1 +1,77 @@
-{ "title": "Movies in Brussels", "status": { "none": "Aucune séance", "not_published": "Programme pas encore publié", "failed": "Échec de la mise à jour", "not_covered": "Pas encore couvert" } }
+{
+  "title": "Movies in Brussels",
+  "timetable": "Horaire",
+  "picks": "À ne pas manquer",
+  "language": "Langue",
+  "day": "Jour",
+  "today": "Aujourd’hui",
+  "refresh": "Actualiser",
+  "refreshing": "Actualisation…",
+  "upToDate": "Déjà à jour",
+  "close": "Fermer",
+  "updated": "Mis à jour {when}",
+  "neverUpdated": "Jamais mis à jour",
+  "failing": "Échec de la dernière mise à jour",
+  "partial": "Programme incomplet",
+  "viaAggregator": "Via Cinebel, source non officielle",
+  "noMatch": "Aucune séance ne correspond.",
+  "noPicks": "Aucune séance rare ce jour-là.",
+  "with": "Avec",
+  "originalTitle": "Titre original : {title}",
+  "minutes": "{n} min",
+  "booking": "Réserver {time}, {cinema}",
+  "tmdb": "Affiches et synopsis : TMDB. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.",
+  "release": {
+    "label": "Diffusion",
+    "all": "Tous",
+    "wide": "Grandes sorties",
+    "rare": "Séances rares"
+  },
+  "cinemas": {
+    "label": "Cinémas",
+    "all": "Tous",
+    "accepts": "Accepte {pass}",
+    "source": "Source, vérifiée le {date}"
+  },
+  "version": {
+    "label": "Version",
+    "audio": "Langue",
+    "subtitles": "Sous-titres",
+    "any": "Toutes les versions",
+    "unknownHidden": "Les séances dont la version n’est pas indiquée sont alors masquées.",
+    "original": "VO",
+    "fr": "Version française",
+    "nl": "Version néerlandaise",
+    "silent": "Sans dialogue",
+    "unknown": "Version non indiquée",
+    "st": "st {languages}",
+    "none": "sans sous-titres"
+  },
+  "pass": {
+    "accepted": "{pass} accepté",
+    "not_accepted": "{pass} non accepté",
+    "unknown": "{pass} : non confirmé"
+  },
+  "passConditions": {
+    "weekdayWeekendCards": "selon la formule, semaine ou week-end",
+    "noAdvanceBooking": "pas de réservation à l’avance",
+    "someScreeningsExcluded": "certaines séances exclues",
+    "belgianCardOnly": "carte belge uniquement",
+    "onSiteOnly": "sur place uniquement",
+    "noCompanionRate": "pas de tarif accompagnant",
+    "boxOffice90Minutes": "caisse ouverte 90 min avant la séance",
+    "freeReservation": "réservation gratuite"
+  },
+  "tag": {
+    "preview": "Avant-première",
+    "event": "Événement",
+    "retrospective": "Rétrospective",
+    "festival": "Festival"
+  },
+  "status": {
+    "none": "Aucune séance",
+    "not_published": "Programme pas encore publié",
+    "failed": "Échec de la mise à jour",
+    "not_covered": "Cinéma pas encore couvert"
+  }
+}

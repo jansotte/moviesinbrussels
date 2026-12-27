@@ -61,6 +61,14 @@ describe("without TMDB", () => {
     );
     expect(r.films.size).toBe(2);
   });
+  it("recognises directors run together and versions typed in the title", async () => {
+    const ids = await idOf([
+      film("ugc", "BILLIE", { directors: ["Josie Trinidad", "Jason Hand"] }),
+      film("stockel", "Billie", { directors: ["Josie Trinidad Jason Hand"] }),
+      film("galeries", "VF Billie", { directors: ["Jason Hand"] }),
+    ]);
+    expect(new Set(ids).size).toBe(1);
+  });
   it("merges through an alternative title", async () => {
     const [a, b] = await idOf([
       film("cinematek", "De verachting", { altTitles: ["Le Mépris"], directors: ["Jean-Luc Godard"] }),

@@ -13,7 +13,8 @@ export function parseVendome(html: string, days: Day[]): SourceScreeningInput[] 
   if (titles.length === 0) throw new MarkupError("Vendôme: no film found");
   return titles
     .map((_, h2) => {
-      const title = text($(h2).text());
+      // "Billie, à la Croisée des Mondes (Hexed)"
+      const [, title, original] = /^(.+?)(?: \((.+)\))?$/.exec(text($(h2).text())) ?? [];
       const $film = $(h2).nextUntil("h2");
       const path = $film.find('a[href^="/les_films/"]').attr("href");
       if (!path) throw new MarkupError(`Vendôme: no page for ${title}`);
@@ -28,7 +29,7 @@ export function parseVendome(html: string, days: Day[]): SourceScreeningInput[] 
           return [...line.matchAll(/(\d{1,2}):(\d{2})/g)].map(
             ([time, hour, minute]): SourceScreeningInput => ({
               ref: `${path} ${day} ${time}`,
-              films: [{ key: path, title, url: SITE + path }],
+              films: [{ key: path, title, altTitles: original ? [original] : [], url: SITE + path }],
               startsAt: toUtc(day, Number(hour), Number(minute)),
               bookingUrl: "https://www.billetweb.fr/pro/cinemavendome",
             }),

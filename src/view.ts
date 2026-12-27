@@ -1,3 +1,4 @@
+import { toUtc } from "./domain/time";
 import type { Programme } from "./queries";
 import type { Locale } from "./routing";
 
@@ -5,6 +6,7 @@ const POSTER = "https://image.tmdb.org/t/p/w342";
 
 /** Only what the browser needs, with film texts already in the page's language. */
 export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
+  const byName = cinemas.toSorted((a, b) => a.cinema.name.localeCompare(b.cinema.name, "fr"));
   const films = Object.fromEntries(
     showings.flatMap((s) => s.films).map((f) => {
       const title = { fr: f.titleFr, nl: f.titleNl, en: f.titleEn }[locale] ?? f.title;
@@ -26,19 +28,19 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
     }),
   );
   return {
+    /** When today started in Brussels, for the browser to tell the time there. */
+    midnight: Date.parse(toUtc(days[0], 0, 0)),
     days,
     films,
     showings: showings.map((s) => ({
       id: s.id,
       cinemaId: s.cinemaId,
       day: s.day,
-      startsAt: s.startsAt,
       start: s.start,
       end: s.end,
       filmIds: s.films.map((f) => f.id),
       room: s.room,
       audio: s.audio,
-      audioLanguages: s.audioLanguages,
       subtitles: s.subtitles,
       label: s.label,
       tags: s.tags,
@@ -46,7 +48,7 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
       bookingUrl: s.bookingUrl,
       pick: s.pick,
     })),
-    cinemas: cinemas.map(({ cinema, ...state }) => ({ ...cinema, ...state })),
+    cinemas: byName.map(({ cinema, ...state }) => ({ ...cinema, ...state })),
   };
 }
 

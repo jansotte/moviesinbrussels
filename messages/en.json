@@ -1,1 +1,77 @@
-{ "title": "Movies in Brussels", "status": { "none": "No screenings", "not_published": "Programme not published yet", "failed": "Update failed", "not_covered": "Not covered yet" } }
+{
+  "title": "Movies in Brussels",
+  "timetable": "Timetable",
+  "picks": "Daily picks",
+  "language": "Language",
+  "day": "Day",
+  "today": "Today",
+  "refresh": "Refresh",
+  "refreshing": "Refreshing…",
+  "upToDate": "Already up to date",
+  "close": "Close",
+  "updated": "Updated {when}",
+  "neverUpdated": "Never updated",
+  "failing": "Last update failed",
+  "partial": "Programme incomplete",
+  "viaAggregator": "Via Cinebel, not an official source",
+  "noMatch": "No screenings match.",
+  "noPicks": "No rare screenings that day.",
+  "with": "With",
+  "originalTitle": "Original title: {title}",
+  "minutes": "{n} min",
+  "booking": "Book {time}, {cinema}",
+  "tmdb": "Posters and synopses: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+  "release": {
+    "label": "Release",
+    "all": "All",
+    "wide": "Wide releases",
+    "rare": "Rare screenings"
+  },
+  "cinemas": {
+    "label": "Cinemas",
+    "all": "All",
+    "accepts": "Accepts {pass}",
+    "source": "Source, checked {date}"
+  },
+  "version": {
+    "label": "Version",
+    "audio": "Audio",
+    "subtitles": "Subtitles",
+    "any": "All versions",
+    "unknownHidden": "Screenings with no stated version are then hidden.",
+    "original": "Original version",
+    "fr": "French version",
+    "nl": "Dutch version",
+    "silent": "No dialogue",
+    "unknown": "Version not stated",
+    "st": "{languages} subtitles",
+    "none": "no subtitles"
+  },
+  "pass": {
+    "accepted": "{pass} accepted",
+    "not_accepted": "{pass} not accepted",
+    "unknown": "{pass}: unconfirmed"
+  },
+  "passConditions": {
+    "weekdayWeekendCards": "depends on the plan, weekdays or weekend",
+    "noAdvanceBooking": "no advance booking",
+    "someScreeningsExcluded": "some screenings excluded",
+    "belgianCardOnly": "Belgian card only",
+    "onSiteOnly": "on site only",
+    "noCompanionRate": "no companion rate",
+    "boxOffice90Minutes": "box office opens 90 min before",
+    "freeReservation": "free reservation"
+  },
+  "tag": {
+    "preview": "Preview",
+    "event": "Special event",
+    "retrospective": "Retrospective",
+    "festival": "Festival"
+  },
+  "status": {
+    "none": "No screenings",
+    "not_published": "Programme not published yet",
+    "failed": "Update failed",
+    "not_covered": "Cinema not covered yet"
+  }
+}

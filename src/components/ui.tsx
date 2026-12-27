@@ -1,0 +1,122 @@
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useRef, type ReactNode } from "react";
+import { PASSES } from "@/filters";
+import type { CinemaView, ShowingView } from "@/view";
+
+export const PASS_NAME = { cineville: "Cineville", ugc_unlimited: "UGC Unlimited" };
+
+const REGION = { fr: "fr-BE", nl: "nl-BE", en: "en-GB" };
+
+/** Formats a day or an instant the Belgian way, in the page's language. */
+export function useDate() {
+  const locale = REGION[useLocale()];
+  return (date: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { timeZone: "Europe/Brussels", ...options }).format(new Date(date));
+}
+
+/** Exclusive choice. */
+export function Segments<T extends string>(props: {
+  label: string;
+  options: { value: T; label: ReactNode }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={props.label} className="flex max-w-full gap-0.5 overflow-x-auto rounded-xl bg-panel p-1">
+      {props.options.map(({ value, label }) => (
+        <button
+          key={value}
+          aria-pressed={value === props.value}
+          onClick={() => props.onChange(value)}
+          className="h-9 shrink-0 rounded-lg px-3 text-sm font-medium whitespace-nowrap aria-pressed:bg-ink aria-pressed:text-bg"
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Toggle(props: { label: ReactNode; on: boolean; onChange: () => void }) {
+  return (
+    <button
+      aria-pressed={props.on}
+      onClick={props.onChange}
+      className="h-9 justify-self-start rounded-lg border border-line px-3 text-sm font-medium aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg"
+    >
+      {props.label}
+    </button>
+  );
+}
+
+/** A button opening a panel; closes on Escape or on a click elsewhere. */
+export function Dropdown({ label, active, children }: { label: string; active: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node))
+        ref.current?.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
+  return (
+    <details ref={ref} className="sm:relative">
+      <summary
+        className={`flex h-11 list-none items-center gap-2 rounded-lg border px-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${active ? "border-ink" : "border-line"}`}
+      >
+        {label}
+        <svg aria-hidden width="10" height="6" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M1 1l4 4 4-4" />
+        </svg>
+      </summary>
+      <div className="absolute inset-x-4 z-20 mt-2 max-h-[70vh] overflow-y-auto rounded-xl border border-line bg-bg p-4 shadow-lg sm:inset-x-auto sm:left-0 sm:w-96">
+        {children}
+      </div>
+    </details>
+  );
+}
+
+/** Both passes, always: struck through when not accepted, "?" when unconfirmed. */
+export function Passes({ cinema, exceptions = [] }: { cinema: CinemaView; exceptions?: string[] }) {
+  const t = useTranslations("pass");
+  return (
+    <span className="flex gap-2 text-xs">
+      {PASSES.map((id) => {
+        const status = exceptions.includes(id) ? "not_accepted" : cinema.passes[id].status;
+        const label = t(status, { pass: PASS_NAME[id] });
+        const look = { accepted: "font-semibold", not_accepted: "text-mute line-through", unknown: "text-mute" }[status];
+        return (
+          <span key={id} title={label} className={look}>
+            <span className="sr-only">{label}</span>
+            <span aria-hidden>
+              {id === "cineville" ? "Cineville" : "Unlimited"}
+              {status === "unknown" && " ?"}
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** "VO st FR/NL · Classics" */
+export function useDescribe() {
+  const t = useTranslations();
+  return (s: ShowingView) => {
+    const subtitles =
+      s.subtitles?.length ? t("version.st", { languages: s.subtitles.join("/").toUpperCase() })
+      : s.subtitles && s.audio !== "silent" ? t("version.none")
+      : "";
+    return [
+      [t(`version.${s.audio}`), subtitles].filter(Boolean).join(" "),
+      s.label,
+      ...s.tags.map((tag) => t(`tag.${tag}` as "tag.event")),
+    ].filter(Boolean).join(" · ");
+  };
+}
+

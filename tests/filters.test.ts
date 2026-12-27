@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { clock, lanes, noFilters, showsScreening, type Filters } from "../src/filters";
+import type { CinemaView, ShowingView, View } from "../src/view";
+
+const cinema = (cineville: string, ugc: string) =>
+  ({ id: "c", passes: { cineville: { status: cineville }, ugc_unlimited: { status: ugc } } }) as unknown as CinemaView;
+const films = { f: { release: "rare" } } as unknown as View["films"];
+const showing = (s: Partial<ShowingView> = {}) =>
+  ({ filmIds: ["f"], audio: "original", subtitles: ["fr", "nl"], passExceptions: [], ...s }) as ShowingView;
+const shows = (f: Partial<Filters>, s = showing(), c = cinema("accepted", "not_accepted")) =>
+  showsScreening(s, c, films, { ...noFilters, ...f });
+
+describe("filters", () => {
+  it("hides excluded cinemas", () => expect(shows({ hidden: ["c"] })).toBe(false));
+  it("keeps cinemas accepting any chosen pass", () => {
+    expect(shows({ passes: ["cineville", "ugc_unlimited"] })).toBe(true);
+    expect(shows({ passes: ["ugc_unlimited"] })).toBe(false);
+  });
+  it("respects a screening that refuses the pass", () =>
+    expect(shows({ passes: ["cineville"] }, showing({ passExceptions: ["cineville"] }))).toBe(false));
+  it("filters by release", () => {
+    expect(shows({ release: "rare" })).toBe(true);
+    expect(shows({ release: "wide" })).toBe(false);
+  });
+  it("filters by version, and does not guess an unknown one", () => {
+    expect(shows({ audio: ["original"], subtitles: ["nl"] })).toBe(true);
+    expect(shows({ subtitles: ["en"] })).toBe(false);
+    expect(shows({ audio: ["original"] }, showing({ audio: "unknown", subtitles: null }))).toBe(false);
+    expect(shows({ audio: ["fr"] }, showing({ audio: "silent" }))).toBe(true);
+  });
+});
+
+it("stacks only what overlaps", () =>
+  expect(lanes([{ start: 0, end: 90 }, { start: 60, end: 120 }, { start: 90, end: 180 }])).toEqual([0, 1, 0]));
+it("shows times after midnight", () => expect(clock(1455)).toBe("00:15"));

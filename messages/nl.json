@@ -1,1 +1,77 @@
-{ "title": "Movies in Brussels", "status": { "none": "Geen voorstellingen", "not_published": "Programma nog niet gepubliceerd", "failed": "Bijwerken mislukt", "not_covered": "Nog niet beschikbaar" } }
+{
+  "title": "Movies in Brussels",
+  "timetable": "Uurrooster",
+  "picks": "Niet te missen",
+  "language": "Taal",
+  "day": "Dag",
+  "today": "Vandaag",
+  "refresh": "Vernieuwen",
+  "refreshing": "Vernieuwen…",
+  "upToDate": "Al bijgewerkt",
+  "close": "Sluiten",
+  "updated": "Bijgewerkt {when}",
+  "neverUpdated": "Nooit bijgewerkt",
+  "failing": "Laatste update mislukt",
+  "partial": "Programma onvolledig",
+  "viaAggregator": "Via Cinebel, geen officiële bron",
+  "noMatch": "Geen enkele voorstelling voldoet.",
+  "noPicks": "Geen zeldzame voorstellingen op deze dag.",
+  "with": "Met",
+  "originalTitle": "Originele titel: {title}",
+  "minutes": "{n} min",
+  "booking": "{time} reserveren, {cinema}",
+  "tmdb": "Posters en synopsissen: TMDB. Dit product gebruikt de TMDB-API maar is niet goedgekeurd of gecertificeerd door TMDB.",
+  "release": {
+    "label": "Verspreiding",
+    "all": "Alles",
+    "wide": "Grote releases",
+    "rare": "Zeldzaam"
+  },
+  "cinemas": {
+    "label": "Cinema’s",
+    "all": "Alle",
+    "accepts": "Aanvaardt {pass}",
+    "source": "Bron, nagekeken op {date}"
+  },
+  "version": {
+    "label": "Versie",
+    "audio": "Taal",
+    "subtitles": "Ondertitels",
+    "any": "Alle versies",
+    "unknownHidden": "Voorstellingen zonder vermelde versie worden dan verborgen.",
+    "original": "OV",
+    "fr": "Franse versie",
+    "nl": "Nederlandse versie",
+    "silent": "Zonder dialoog",
+    "unknown": "Versie niet vermeld",
+    "st": "ond. {languages}",
+    "none": "geen ondertitels"
+  },
+  "pass": {
+    "accepted": "{pass} aanvaard",
+    "not_accepted": "{pass} niet aanvaard",
+    "unknown": "{pass}: niet bevestigd"
+  },
+  "passConditions": {
+    "weekdayWeekendCards": "afhankelijk van de formule, week of weekend",
+    "noAdvanceBooking": "geen reservatie vooraf",
+    "someScreeningsExcluded": "sommige voorstellingen uitgesloten",
+    "belgianCardOnly": "enkel Belgische kaart",
+    "onSiteOnly": "enkel ter plaatse",
+    "noCompanionRate": "geen tarief voor begeleiders",
+    "boxOffice90Minutes": "kassa open 90 min voor de voorstelling",
+    "freeReservation": "gratis reservatie"
+  },
+  "tag": {
+    "preview": "Avant-première",
+    "event": "Evenement",
+    "retrospective": "Retrospectieve",
+    "festival": "Festival"
+  },
+  "status": {
+    "none": "Geen voorstellingen",
+    "not_published": "Programma nog niet gepubliceerd",
+    "failed": "Update mislukt",
+    "not_covered": "Cinema nog niet opgenomen"
+  }
+}

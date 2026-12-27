@@ -1,15 +1,25 @@
+import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { Instrument_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { routing } from "@/routing";
 import "../globals.css";
 
-export const metadata = { title: "Movies in Brussels" };
+const instrument = Instrument_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-instrument" });
+
+export const metadata: Metadata = { title: "Movies in Brussels" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fff" },
+    { media: "(prefers-color-scheme: dark)", color: "#141416" },
+  ],
+};
 
 export default async function Layout({ children, params }: LayoutProps<"/[locale]">) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   return (
-    <html lang={locale}>
+    <html lang={locale} className={instrument.variable}>
       <body>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
