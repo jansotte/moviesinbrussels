@@ -1,16 +1,8 @@
 import * as cheerio from "cheerio";
 import { addDays, toUtc, type Day } from "../domain/time";
+import { minutes, people, text } from "./html";
 import { MarkupError, type Connector, type SourceScreeningInput } from "./types";
 import { parseVersion } from "./version";
-
-const text = (s: string) => s.replace(/\s+/g, " ").trim();
-
-function tagsOf(label: string): SourceScreeningInput["tags"] {
-  if (/avant[- ]premi/i.test(label)) return ["preview"];
-  if (/festival/i.test(label)) return ["festival"];
-  if (/viva|[ée]v[ée]nement/i.test(label)) return ["event"];
-  return [];
-}
 
 export function parseUgcDay(html: string, day: Day, ugcId: number): SourceScreeningInput[] {
   const $ = cheerio.load(html);
@@ -23,7 +15,7 @@ export function parseUgcDay(html: string, day: Day, ugcId: number): SourceScreen
   films.each((_, film) => {
     const $film = $(film);
     const info = text($film.find(".info-wrapper").text());
-    const runtime = /\((\d+)h(\d{2})?\)/.exec(info);
+    const runtime = /\(\d+h\d*\)/.exec(info);
     const directors = /\bDe (.+?) (?:Avec|Synopsis)\b/.exec(info)?.[1] ?? "";
     const release = /Sortie le \d{1,2} \S+ (\d{4})/.exec(info)?.[1];
     $film.find("button[data-showing]").each((_, button) => {
@@ -45,10 +37,10 @@ export function parseUgcDay(html: string, day: Day, ugcId: number): SourceScreen
           {
             key: $b.attr("data-filmid")!,
             title: text($b.attr("data-film")!),
-            directors: directors.split(",").map(text).filter(Boolean),
+            directors: people(directors),
             // Belgian release year, close to but not always the production year.
             year: release ? Number(release) : null,
-            runtime: runtime ? Number(runtime[1]) * 60 + Number(runtime[2] ?? 0) : null,
+            runtime: runtime && minutes(runtime[0]),
             url: $film.find(".block--title a").attr("href")?.replace(/\?.*$/, "") ?? null,
           },
         ],
@@ -58,7 +50,6 @@ export function parseUgcDay(html: string, day: Day, ugcId: number): SourceScreen
         ...parseVersion(raw),
         versionRaw: raw || null,
         label: label || null,
-        tags: tagsOf(label),
         bookingUrl: `https://www.ugc.be/reservationSeances.html?id=${id}`,
       });
     });

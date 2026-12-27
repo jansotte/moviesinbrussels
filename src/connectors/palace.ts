@@ -1,10 +1,10 @@
 import * as cheerio from "cheerio";
 import { toUtc, type Day } from "../domain/time";
-import { MarkupError, type Connector, type SourceFilmInput, type SourceScreeningInput } from "./types";
+import { addDetails, minutes, people, text, textLines, valueAfter } from "./html";
+import { MarkupError, type Connector, type SourceScreeningInput } from "./types";
 import { parseVersion } from "./version";
 
 const API = "https://www.cinema-palace.be/wp-json/palace/v1/getListingFilms";
-const text = (s: string) => s.replace(/\s+/g, " ").trim();
 
 export function parsePalaceDay(html: string, day: Day): SourceScreeningInput[] {
   const $ = cheerio.load(html);
@@ -34,28 +34,12 @@ export function parsePalaceDay(html: string, day: Day): SourceScreeningInput[] {
 }
 
 /** Director, year and running time are only on the film's own page. */
-export function parsePalaceFilm(html: string): Pick<SourceFilmInput, "directors" | "year" | "runtime"> {
-  const $ = cheerio.load(html);
-  $("script, style").remove();
-  const lines = $("body *")
-    .contents()
-    .filter((_, n) => n.type === "text")
-    .map((_, n) => text($(n).text()))
-    .get()
-    .filter(Boolean);
-  const after = (...labels: string[]) => {
-    const i = lines.findIndex((l) => labels.includes(l.toLowerCase()));
-    return i < 0 ? undefined : lines[i + 1];
-  };
-  const runtime = /(\d+)\s*min/.exec(after("durée", "running time") ?? "")?.[1];
-  const year = /^\d{4}$/.exec(after("production") ?? "")?.[0];
+export function parsePalaceFilm(html: string) {
+  const lines = textLines(html);
   return {
-    directors: (after("réalisation", "réalisateur", "réalisateur·rice", "réalisateur.rice", "director") ?? "")
-      .split(/,|&| et /)
-      .map(text)
-      .filter(Boolean),
-    year: year ? Number(year) : null,
-    runtime: runtime ? Number(runtime) : null,
+    directors: people(valueAfter(lines, "réalisation", "director")),
+    year: Number(valueAfter(lines, "production")) || null,
+    runtime: minutes(valueAfter(lines, "durée", "running time")),
   };
 }
 
@@ -69,13 +53,6 @@ export const palace: Connector = {
       const html = await http.get(`${API}?view=seances&display=ongoing&lang=fr&seance=${seance}`);
       all.push(...parsePalaceDay(html, day));
     }
-    const details = new Map<string, ReturnType<typeof parsePalaceFilm>>();
-    for (const film of all.flatMap((s) => s.films)) {
-      if (!details.has(film.key)) {
-        details.set(film.key, parsePalaceFilm(await http.get(film.url!, { maxAgeHours: 24 * 7 })));
-      }
-      Object.assign(film, details.get(film.key));
-    }
-    return all;
+    return addDetails(all, http, parsePalaceFilm);
   },
 };

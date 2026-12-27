@@ -26,6 +26,15 @@ export interface CollectOptions {
 const fetchCinema = async (connector: Connector, days: Day[], http: Network) =>
   screeningSchema.array().parse(await connector.collect(days, http.for(connector.origins)));
 
+/** Only what the source writes in its label or title; never deduced from the number of cinemas. */
+export const statedTags = (stated: string) =>
+  [
+    /avant[- ]premi|voorpremi|\bpreview\b/i.test(stated) && "preview",
+    /r[ée]trospecti/i.test(stated) && "retrospective",
+    /festival/i.test(stated) && "festival",
+    /viva l.op[ée]ra|[ée]v[ée]nement|cin[ée][- ](?:concert|d[ée]bat)|\bevent\b/i.test(stated) && "event",
+  ].filter((tag) => tag !== false);
+
 async function storeCinema(db: Db, cinemaId: string, fetched: PromiseSettledResult<SourceScreening[]>, days: Day[], now: Date) {
   const startedAt = now.toISOString();
   const run = { cinemaId, startedAt, fromDay: days[0], toDay: days.at(-1)! };
@@ -59,6 +68,7 @@ async function storeCinema(db: Db, cinemaId: string, fetched: PromiseSettledResu
           id: `${cinemaId}:${ref}`,
           cinemaId,
           filmKeys: shown.map((f) => f.key),
+          tags: [...new Set([...s.tags, ...statedTags([s.label, ...shown.map((f) => f.title)].join(" ; "))])],
           day: localDay(s.startsAt),
           collectedAt: startedAt,
         };

@@ -1,3 +1,4 @@
+import { statedTags } from "../src/collect";
 import { describe, expect, it } from "vitest";
 import { classifyFilms, isDailyPick, type FilmScreening, type PickContext } from "../src/domain/classify";
 import { dayStatus, publishedThrough, type RunSummary } from "../src/domain/programme";
@@ -82,4 +83,11 @@ describe("programme status", () => {
     ["not_covered", days[0], 0, false, undefined, undefined],
   ] as const)("%s", (expected, day, count, covered, lastOk, last) =>
     expect(dayStatus(day, count, covered, lastOk, last)).toBe(expected));
+});
+
+it("only tags what the source states", () => {
+  expect(statedTags("Avant-première ; Werwulf")).toEqual(["preview"]);
+  expect(statedTags("Rétrospective James Gray")).toEqual(["retrospective"]);
+  expect(statedTags("Brussels Jazz Festival")).toEqual(["festival"]);
+  expect(statedTags("Classics ; Cold War")).toEqual([]);
 });

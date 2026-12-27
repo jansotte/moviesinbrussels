@@ -1,8 +1,8 @@
 import * as cheerio from "cheerio";
 import { addDays, toUtc, type Day } from "../domain/time";
+import { people, text } from "./html";
 import { MarkupError, type Connector, type SourceFilmInput, type SourceScreeningInput } from "./types";
 
-const text = (s: string) => s.replace(/[\s\u00a0]+/g, " ").trim();
 const codes = (s: string) => (s.match(/\b[A-Z]{2}\b/g) ?? []).map((c) => c.toLowerCase());
 
 /** "NB ⁄ 87' ⁄ V: EN ⁄ ST: —" */
@@ -56,9 +56,7 @@ export function parseCinematek(html: string, days: Day[]): SourceScreeningInput[
               title,
               altTitles,
               // "Kiyoshi Kurosawa, Japon, Pays-Bas 2008": only the first item is a person.
-              directors: (credits.split(",")[0] ?? "").split(/&| et |\//)
-                .map(text)
-                .filter((d) => d && !/^(unknown|anonym\w*|inconnu)$/i.test(d)),
+              directors: people((credits.split(",")[0] ?? "").replaceAll("/", ",")),
               year: year ? Number(year) : null,
               runtime: details.runtime,
               url,
@@ -85,7 +83,6 @@ export function parseCinematek(html: string, days: Day[]): SourceScreeningInput[
           versionRaw: versions.length ? text($s.find(".film__details").first().text()) : null,
           format: v?.format ?? null,
           label,
-          tags: label && /r[ée]trospecti/i.test(label) ? ["retrospective"] : [],
           bookingUrl: url,
         });
       });
