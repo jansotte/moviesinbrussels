@@ -1,0 +1,126 @@
+import { and, eq, gte, lt } from "drizzle-orm";
+import overrides from "../config/film-overrides.json";
+import { cinemaById } from "./cinemas";
+import { config } from "./config";
+import { connectors as allConnectors } from "./connectors";
+import { screeningSchema, type Connector, type Http, type SourceScreening } from "./connectors/types";
+import type { Db } from "./db/client";
+import { collectionRun, film, screening, sourceFilm } from "./db/schema";
+import { publishedThrough } from "./domain/programme";
+import { addDays, dayRange, localDay, today, type Day } from "./domain/time";
+import { PoliteHttp } from "./http";
+import { assignmentKey, matchFilms, type Override } from "./match/match";
+import { tmdb, type FilmDirectory } from "./match/tmdb";
+
+export interface CollectOptions {
+  http?: Http;
+  connectors?: Connector[];
+  directory?: FilmDirectory | null;
+  now?: Date;
+  log?: (message: string) => void;
+}
+
+/** Validation rejects the whole batch: half a programme would look like a full one. */
+const fetchCinema = async (connector: Connector, days: Day[], http: Http) =>
+  screeningSchema.array().parse(await connector.collect(days, http));
+
+async function storeCinema(db: Db, cinemaId: string, fetched: PromiseSettledResult<SourceScreening[]>, days: Day[], now: Date) {
+  const startedAt = now.toISOString();
+  const run = { cinemaId, startedAt, fromDay: days[0], toDay: days.at(-1)! };
+  try {
+    if (fetched.status === "rejected") throw fetched.reason;
+    const found = fetched.value;
+    if (found.length === 0) {
+      const upcoming = await db
+        .select({ id: screening.id })
+        .from(screening)
+        .where(and(eq(screening.cinemaId, cinemaId), gte(screening.startsAt, startedAt)))
+        .limit(1);
+      if (upcoming.length) {
+        throw new Error("Source returned no screening although upcoming ones were known: kept the previous data");
+      }
+    }
+    const films = new Map(found.flatMap((s) => s.films).map((f) => [f.key, f]));
+    await db.transaction(async (tx) => {
+      // Past screenings stay: sites drop them during the day, and Daily picks needs the history.
+      await tx.delete(screening).where(and(eq(screening.cinemaId, cinemaId), gte(screening.startsAt, startedAt)));
+      for (const f of films.values()) {
+        const row = { ...f, cinemaId };
+        await tx.insert(sourceFilm).values(row).onConflictDoUpdate({ target: [sourceFilm.cinemaId, sourceFilm.key], set: row });
+      }
+      for (const { ref, films: shown, ...s } of found) {
+        const row = {
+          ...s,
+          id: `${cinemaId}:${ref}`,
+          cinemaId,
+          filmKeys: shown.map((f) => f.key),
+          day: localDay(s.startsAt),
+          collectedAt: startedAt,
+        };
+        await tx.insert(screening).values(row).onConflictDoUpdate({ target: screening.id, set: row });
+      }
+      const filled = new Set(found.map((s) => localDay(s.startsAt)));
+      await tx.insert(collectionRun).values({
+        ...run,
+        finishedAt: new Date().toISOString(),
+        status: "ok",
+        screenings: found.length,
+        publishedThrough: publishedThrough(days, filled, cinemaById.get(cinemaId)!.weekly),
+      });
+    });
+    return { cinemaId, ok: true, screenings: found.length };
+  } catch (error) {
+    const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    await db.insert(collectionRun).values({
+      ...run,
+      finishedAt: new Date().toISOString(),
+      status: "failed",
+      screenings: 0,
+      error: message.slice(0, 1000),
+    });
+    return { cinemaId, ok: false, screenings: 0, error: message };
+  }
+}
+
+/** Matches every known source film again, so new overrides and new cinemas apply to old entries. */
+export async function rematch(db: Db, directory: FilmDirectory | null, now = new Date()) {
+  const recent = await db
+    .select({ cinemaId: screening.cinemaId, keys: screening.filmKeys })
+    .from(screening)
+    .where(gte(screening.day, addDays(today(now), -14)));
+  const used = new Set(recent.flatMap((s) => s.keys.map((key) => assignmentKey({ cinemaId: s.cinemaId, key }))));
+  const entries = (await db.select().from(sourceFilm)).filter((f) => used.has(assignmentKey(f)));
+  const result = await matchFilms(entries, overrides as Override[], directory);
+  await db.transaction(async (tx) => {
+    for (const row of result.films.values()) {
+      await tx.insert(film).values(row).onConflictDoUpdate({ target: film.id, set: row });
+    }
+    for (const f of entries) {
+      await tx
+        .update(sourceFilm)
+        .set({ filmId: result.assignments.get(assignmentKey(f)) })
+        .where(and(eq(sourceFilm.cinemaId, f.cinemaId), eq(sourceFilm.key, f.key)));
+    }
+  });
+  return result;
+}
+
+export async function collect(db: Db, options: CollectOptions = {}) {
+  const { http = new PoliteHttp(), connectors = allConnectors, now = new Date(), log = () => {} } = options;
+  const directory = options.directory !== undefined ? options.directory : config.tmdbToken ? tmdb(db, config.tmdbToken) : null;
+  const days = dayRange(today(now), config.windowDays);
+  // Different hosts in parallel (the HTTP client queues requests per host), database writes one by one.
+  const fetched = await Promise.allSettled(connectors.map((c) => fetchCinema(c, days, http)));
+  const results = [];
+  for (const [i, { cinemaId }] of connectors.entries()) {
+    const r = await storeCinema(db, cinemaId, fetched[i], days, now);
+    log(r.ok ? `${cinemaId}: ${r.screenings} screenings` : `${cinemaId}: FAILED - ${r.error}`);
+    results.push(r);
+  }
+  const { films, warnings } = await rematch(db, directory, now);
+  warnings.forEach((w) => log(`film matching: ${w}`));
+  const matched = [...films.values()].filter((f) => f.tmdbId).length;
+  log(`${films.size} films, ${matched} matched on TMDB${directory ? "" : " (no TMDB_API_KEY)"}`);
+  await db.delete(collectionRun).where(lt(collectionRun.fromDay, addDays(today(now), -60)));
+  return results;
+}

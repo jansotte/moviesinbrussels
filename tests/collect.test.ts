@@ -1,0 +1,36 @@
+import { expect, it } from "vitest";
+import { collect } from "../src/collect";
+import type { Connector } from "../src/connectors/types";
+import { openDb } from "../src/db/client";
+import { collectionRun, screening } from "../src/db/schema";
+
+const http = { get: () => Promise.reject(new Error("no network in tests")) };
+const show = (ref: string, startsAt: string) => ({ ref, startsAt, films: [{ key: "f", title: "Film" }] });
+const source = (cinemaId: string, collectFn: Connector["collect"]): Connector => ({ cinemaId, collect: collectFn });
+
+it("isolates failures and keeps previous and past screenings", async () => {
+  const db = await openDb(":memory:");
+  const run = (hour: string, ...connectors: Connector[]) =>
+    collect(db, { http, connectors, directory: null, now: new Date(`2026-12-28T${hour}:00:00Z`) });
+  const refs = async () => (await db.select().from(screening)).map((r) => r.id).sort();
+
+  await run(
+    "10",
+    source("palace", async () => [show("1", "2026-12-28T11:00:00Z"), show("2", "2026-12-28T20:00:00Z")]),
+    source("cinematek", async () => { throw new Error("down"); }),
+  );
+  expect(await refs()).toEqual(["palace:1", "palace:2"]);
+  expect((await db.select().from(collectionRun)).map((r) => [r.cinemaId, r.status]).sort()).toEqual([
+    ["cinematek", "failed"],
+    ["palace", "ok"],
+  ]);
+
+  // Screening 1 is over and gone from the site; 2 was cancelled; 3 is new.
+  await run("15", source("palace", async () => [show("3", "2026-12-28T21:00:00Z")]));
+  expect(await refs()).toEqual(["palace:1", "palace:3"]);
+
+  // A sudden empty programme is suspicious: recorded as a failure, data kept.
+  const [result] = await run("16", source("palace", async () => []));
+  expect(result.ok).toBe(false);
+  expect(await refs()).toEqual(["palace:1", "palace:3"]);
+});

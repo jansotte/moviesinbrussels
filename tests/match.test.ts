@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import { assignmentKey, matchFilms, type FilmToMatch } from "../src/match/match";
+import { cleanTitle, normaliseTitle, sharesDirector } from "../src/match/normalise";
+import type { FilmDirectory, TmdbDetails } from "../src/match/tmdb";
+
+const film = (cinemaId: string, title: string, extra: Partial<FilmToMatch> = {}): FilmToMatch => ({
+  cinemaId, key: title, title, altTitles: [], directors: [], year: null, runtime: null, ...extra,
+});
+
+const details = (id: number, title: string, original: string, director: string, year: number): TmdbDetails => ({
+  id, title, original_title: original, original_language: "en", release_date: `${year}-01-01`, runtime: 100,
+  overview: "", poster_path: null, alternative_titles: { titles: [] },
+  credits: { crew: [{ job: "Director", name: director }] },
+  translations: { translations: [{ iso_639_1: "nl", iso_3166_1: "NL", data: { title: "", overview: "Korte inhoud" } }] },
+});
+const directory = (...known: TmdbDetails[]): FilmDirectory => ({
+  search: async (q) => known.filter((d) => [d.title, d.original_title].some((t) => normaliseTitle(t).includes(normaliseTitle(q)))),
+  details: async (id) => known.find((d) => d.id === id)!,
+});
+const idOf = async (films: FilmToMatch[], dir: FilmDirectory | null = null, overrides: Parameters<typeof matchFilms>[1] = []) => {
+  const r = await matchFilms(films, overrides, dir);
+  return films.map((f) => r.assignments.get(assignmentKey(f)));
+};
+
+describe("titles", () => {
+  it.each([
+    ["Le Noël d'Ernest et Celestine - VFR", "Le Noël d'Ernest et Celestine"],
+    ["La Gradiva - EN subt", "La Gradiva"],
+    ["Expat Cinema : Fjord", "Fjord"],
+    ["Avant-première : Werwulf : La Bête Maudite", "Werwulf : La Bête Maudite"],
+    ["Mission - Impossible", "Mission - Impossible"],
+  ])("%s", (raw, clean) => expect(cleanTitle(raw)).toBe(clean));
+  it("ignores case, accents and punctuation", () =>
+    expect(normaliseTitle("ANGRY BIRDS: LA GRANDE ENVOLEE")).toBe(normaliseTitle("Angry Birds - La grande envolée")));
+  it("ignores the order of a director's names", () =>
+    expect(sharesDirector(["Park Chan-Wook"], ["Chan-wook Park"])).toBe(true));
+});
+
+describe("without TMDB", () => {
+  it("merges the same film across cinemas", async () => {
+    const [a, b, c] = await idOf([
+      film("ugc", "FJORD", { directors: ["Cristian Mungiu"] }),
+      film("palace", "Fjord", { directors: ["Cristian Mungiu"] }),
+      film("galeries", "Expat Cinema : Fjord"),
+    ]);
+    expect(a).toBe(b);
+    expect(b).toBe(c);
+  });
+  it("keeps homonyms by different directors apart", async () => {
+    const [a, b] = await idOf([
+      film("ugc", "Suspiria", { directors: ["Luca Guadagnino"] }),
+      film("cinematek", "Suspiria", { directors: ["Dario Argento"] }),
+    ]);
+    expect(a).not.toBe(b);
+  });
+  it("merges through an alternative title", async () => {
+    const [a, b] = await idOf([
+      film("cinematek", "De verachting", { altTitles: ["Le Mépris"], directors: ["Jean-Luc Godard"] }),
+      film("palace", "Le Mépris"),
+    ]);
+    expect(a).toBe(b);
+  });
+});
+
+describe("with TMDB", () => {
+  const dune = details(1, "Dune : Troisième partie", "Dune: Part Three", "Denis Villeneuve", 2026);
+
+  it("merges translated titles through the TMDB identifier", async () => {
+    const ids = await idOf(
+      [
+        film("ugc", "DUNE : TROISIEME PARTIE", { directors: ["Denis Villeneuve"], year: 2026 }),
+        film("palace", "Dune : Part Three", { directors: ["Denis Villeneuve"] }),
+      ],
+      directory(dune),
+    );
+    expect(ids).toEqual(["tmdb:1", "tmdb:1"]);
+  });
+  it("prefers no match to a film by another director", async () => {
+    const [id] = await idOf([film("nova", "Dune : Part Three", { directors: ["Someone Else"] })], directory(dune));
+    expect(id).toMatch(/^local:/);
+  });
+  it("keeps unmatched shorts visible", async () => {
+    const [id] = await idOf([film("nova", "Compil 3")], directory(dune));
+    expect(id).toMatch(/^local:compil 3/);
+  });
+  it("still returns films when TMDB is down", async () => {
+    const down: FilmDirectory = { search: () => Promise.reject(new Error("HTTP 503")), details: () => Promise.reject() };
+    const r = await matchFilms([film("nova", "Fjord")], [], down);
+    expect(r.films.size).toBe(1);
+    expect(r.warnings).toHaveLength(1);
+  });
+  it("applies overrides first", async () => {
+    const other = details(2, "Autre", "Other", "X", 1990);
+    const films = [film("nova", "Dune : Part Three"), film("palace", "Special")];
+    expect(
+      await idOf(films, directory(dune, other), [{ title: "Dune: Part Three", tmdbId: 2 }, { title: "Special", tmdbId: null }]),
+    ).toEqual(["tmdb:2", "local:special||palace"]);
+  });
+});
