@@ -61,6 +61,7 @@ export function parsePalaceFilm(html: string): Pick<SourceFilmInput, "directors"
 
 export const palace: Connector = {
   cinemaId: "palace",
+  origins: ["https://www.cinema-palace.be"],
   async collect(days, http) {
     const all: SourceScreeningInput[] = [];
     for (const day of days) {

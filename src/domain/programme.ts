@@ -12,7 +12,7 @@ export function publishedThrough(days: Day[], daysWithScreenings: Set<Day>, week
     const observed = days.filter((d) => d >= start && d < addDays(start, 7));
     const filled = observed.filter((d) => daysWithScreenings.has(d)).length;
     const current = start <= days[0];
-    if (!current && filled / observed.length < 0.7) break;
+    if (!current && (filled < 3 || filled / observed.length < 0.7)) break;
     through = observed.at(-1)!;
   }
   return through;

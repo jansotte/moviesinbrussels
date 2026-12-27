@@ -17,5 +17,4 @@ export const config = {
   requestDelayMs: Number(process.env.REQUEST_DELAY_MS ?? 2000),
   /** On-demand refresh is refused if the last run is more recent than this. */
   refreshCooldownMinutes: Number(process.env.REFRESH_COOLDOWN_MINUTES ?? 30),
-  userAgent: process.env.HTTP_USER_AGENT ?? "Mozilla/5.0 (compatible; personal-timetable/0.1)",
 };

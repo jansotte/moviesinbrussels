@@ -34,6 +34,7 @@ describe("daily picks", () => {
     isDailyPick(screening, {
       history: [screening, ...history],
       release: new Map([[screening.filmId, "rare"]]),
+      from: monday,
       observed: () => true,
       isUgc: (id) => id.startsWith("ugc"),
       ugcCinemaIds: ["ugc-1", "ugc-2"],
@@ -51,6 +52,8 @@ describe("daily picks", () => {
   it("includes a real one-off", () => expect(pick(s("a", "ugc-1", monday), [])).toBe(true));
   it("leaves out a film ending its run", () =>
     expect(pick(s("a", "ugc-1", monday), ["16", "17", "18"].map((d) => s("a", "ugc-1", `2026-12-${d}`)))).toBe(false));
+  it("does not count a cinema where the film no longer shows", () =>
+    expect(pick(s("a", "ugc-1", monday), [s("a", "palace", "2026-12-20")], { observed: () => false })).toBe(false));
   it("does not guess when earlier days were never collected", () =>
     expect(pick(s("a", "ugc-1", monday), [], { observed: (_, day) => day >= monday })).toBe(false));
 });
@@ -59,6 +62,10 @@ describe("programme status", () => {
   const days = dayRange("2026-12-28", 7); // Monday to Sunday
   it("does not take a few early announcements for a published week", () =>
     expect(publishedThrough(days, new Set([...days.slice(0, 4)]), true)).toBe("2026-12-29"));
+  it("does not take one early Wednesday for a published week", () => {
+    const thursday = dayRange("2026-12-31", 7);
+    expect(publishedThrough(thursday, new Set(thursday), true)).toBe("2027-01-05");
+  });
   it("recognises a published week", () => expect(publishedThrough(days, new Set(days), true)).toBe("2027-01-03"));
   it("trusts cinemas that publish months ahead", () => expect(publishedThrough(days, new Set(), false)).toBe("2027-01-03"));
 

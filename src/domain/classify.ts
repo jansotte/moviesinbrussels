@@ -23,6 +23,8 @@ export function classifyFilms(screenings: FilmScreening[], threshold: number): M
 export interface PickContext {
   /** Every stored screening from the previous programme week onwards, all cinemas. */
   history: FilmScreening[];
+  /** First day of the window the classification covers. */
+  from: Day;
   release: Map<string, Release>;
   /** Was this cinema's programme successfully collected for that day? */
   observed: (cinemaId: string, day: Day) => boolean;
@@ -45,7 +47,7 @@ export function isDailyPick(s: FilmScreening, ctx: PickContext): boolean {
   const week = programmeWeekStart(s.day);
   const previousWeek = addDays(week, -7);
   const sameFilm = ctx.history.filter((h) => h.filmId === s.filmId && h.day >= previousWeek);
-  if (!ctx.isUgc(s.cinemaId) || sameFilm.some((h) => !ctx.isUgc(h.cinemaId))) return true;
+  if (!ctx.isUgc(s.cinemaId) || sameFilm.some((h) => h.day >= ctx.from && !ctx.isUgc(h.cinemaId))) return true;
   if ((s.label && RARE_LABEL.test(s.label)) || s.tags.includes("preview")) return true;
 
   const fullyObserved = ctx.ugcCinemaIds.every((id) => dayRange(previousWeek, 14).every((d) => ctx.observed(id, d)));

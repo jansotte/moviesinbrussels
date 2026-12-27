@@ -95,6 +95,7 @@ export function parseCinematek(html: string, days: Day[]): SourceScreeningInput[
 
 export const cinematek: Connector = {
   cinemaId: "cinematek",
+  origins: ["https://cinematek.be"],
   async collect(days, http) {
     const url = `https://cinematek.be/programme/calendrier?start-date=${days[0]}&end-date=${addDays(days.at(-1)!, 1)}`;
     return parseCinematek(await http.get(url), days);

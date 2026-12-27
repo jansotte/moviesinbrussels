@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { parseRobots } from "../src/robots";
 
-const UA = "personal-timetable/0.1";
+const UA = "personal-timetable";
 
 it("applies the longest matching rule, with wildcards", () => {
   const r = parseRobots("User-agent: *\nDisallow: /*?*\nAllow: /*?page=*\nDisallow: /films/\nCrawl-delay: 5", UA);

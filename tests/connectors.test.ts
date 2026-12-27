@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseCinematek } from "../src/connectors/cinematek";
 import { parsePalaceDay, parsePalaceFilm } from "../src/connectors/palace";
-import { MarkupError } from "../src/connectors/types";
+import { MarkupError, screeningSchema } from "../src/connectors/types";
 import { parseUgcDay } from "../src/connectors/ugc";
 import { parseVersion } from "../src/connectors/version";
 
@@ -10,11 +10,11 @@ const fixture = (name: string) => readFileSync(`tests/fixtures/${name}`, "utf8")
 
 describe("version codes", () => {
   it.each([
-    ["VF", "fr_audio", ["fr"], null],
-    ["VFR", "fr_audio", ["fr"], null],
-    ["VFstNL", "fr_audio", ["fr"], ["nl"]],
-    ["VFnst", "fr_audio", ["fr"], []],
-    ["VNL", "nl_audio", ["nl"], null],
+    ["VF", "fr", ["fr"], null],
+    ["VFR", "fr", ["fr"], null],
+    ["VFstNL", "fr", ["fr"], ["nl"]],
+    ["VFnst", "fr", ["fr"], []],
+    ["VNL", "nl", ["nl"], null],
     ["VO", "original", [], null],
     ["VOstBIL", "original", [], ["fr", "nl"]],
     ["VOF st EN", "original", ["fr"], ["en"]],
@@ -23,6 +23,12 @@ describe("version codes", () => {
   ])("%s", (raw, audio, audioLanguages, subtitles) => {
     expect(parseVersion(raw)).toEqual({ audio, audioLanguages, subtitles });
   });
+});
+
+it("refuses links that are not web addresses", () => {
+  const screening = { ref: "1", films: [{ key: "a", title: "A" }], startsAt: "2026-12-28T10:00:00Z" };
+  expect(screeningSchema.safeParse({ ...screening, bookingUrl: "https://example.org" }).success).toBe(true);
+  expect(screeningSchema.safeParse({ ...screening, bookingUrl: "javascript:alert(1)" }).success).toBe(false);
 });
 
 describe("UGC", () => {
@@ -61,8 +67,10 @@ describe("UGC", () => {
   });
   it("returns nothing for a day without screenings", () =>
     expect(parseUgcDay(fixture("ugc-empty-day.html"), "2027-01-04", 2)).toEqual([]));
-  it("fails on unknown markup", () =>
-    expect(() => parseUgcDay("<p>Maintenance</p>", "2026-12-29", 1)).toThrow(MarkupError));
+  it("fails on unknown markup and on an empty answer", () => {
+    expect(() => parseUgcDay("<p>Maintenance</p>", "2026-12-29", 1)).toThrow(MarkupError);
+    expect(() => parseUgcDay("", "2026-12-29", 1)).toThrow(MarkupError);
+  });
 });
 
 describe("Palace", () => {

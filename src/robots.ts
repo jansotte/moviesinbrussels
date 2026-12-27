@@ -7,7 +7,7 @@ const toRegExp = (pattern: string) =>
   new RegExp("^" + pattern.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\$(?!$)/g, "\\$"));
 
 /** RFC 9309: the group naming our agent, else "*"; the longest matching rule wins, Allow on ties. */
-export function parseRobots(body: string, userAgent: string): Robots {
+export function parseRobots(body: string, product: string): Robots {
   const groups: { agents: string[]; rules: { allow: boolean; pattern: string }[]; delay: number }[] = [];
   let open = false;
   for (const line of body.split(/\r?\n/)) {
@@ -29,8 +29,7 @@ export function parseRobots(body: string, userAgent: string): Robots {
       }
     }
   }
-  const ua = userAgent.toLowerCase();
-  const named = groups.filter((g) => g.agents.some((a) => a !== "*" && a && ua.includes(a)));
+  const named = groups.filter((g) => g.agents.includes(product));
   const active = named.length ? named : groups.filter((g) => g.agents.includes("*"));
   const rules = active.flatMap((g) => g.rules).map((r) => ({ ...r, regexp: toRegExp(r.pattern) }));
   return {

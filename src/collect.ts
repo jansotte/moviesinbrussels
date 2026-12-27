@@ -9,11 +9,13 @@ import { collectionRun, film, screening, sourceFilm } from "./db/schema";
 import { publishedThrough } from "./domain/programme";
 import { addDays, dayRange, localDay, today, type Day } from "./domain/time";
 import { PoliteHttp } from "./http";
-import { assignmentKey, matchFilms, type Override } from "./match/match";
+import { assignmentKey, localFilm, matchFilms, type Override } from "./match/match";
 import { tmdb, type FilmDirectory } from "./match/tmdb";
 
+type Network = { for(origins: string[]): Http };
+
 export interface CollectOptions {
-  http?: Http;
+  http?: Network;
   connectors?: Connector[];
   directory?: FilmDirectory | null;
   now?: Date;
@@ -21,8 +23,8 @@ export interface CollectOptions {
 }
 
 /** Validation rejects the whole batch: half a programme would look like a full one. */
-const fetchCinema = async (connector: Connector, days: Day[], http: Http) =>
-  screeningSchema.array().parse(await connector.collect(days, http));
+const fetchCinema = async (connector: Connector, days: Day[], http: Network) =>
+  screeningSchema.array().parse(await connector.collect(days, http.for(connector.origins)));
 
 async function storeCinema(db: Db, cinemaId: string, fetched: PromiseSettledResult<SourceScreening[]>, days: Day[], now: Date) {
   const startedAt = now.toISOString();
@@ -46,7 +48,10 @@ async function storeCinema(db: Db, cinemaId: string, fetched: PromiseSettledResu
       await tx.delete(screening).where(and(eq(screening.cinemaId, cinemaId), gte(screening.startsAt, startedAt)));
       for (const f of films.values()) {
         const row = { ...f, cinemaId };
-        await tx.insert(sourceFilm).values(row).onConflictDoUpdate({ target: [sourceFilm.cinemaId, sourceFilm.key], set: row });
+        // Until it is matched, a new film stands on its own: its screenings are never hidden.
+        const alone = localFilm([row]);
+        await tx.insert(film).values(alone).onConflictDoNothing();
+        await tx.insert(sourceFilm).values({ ...row, filmId: alone.id }).onConflictDoUpdate({ target: [sourceFilm.cinemaId, sourceFilm.key], set: row });
       }
       for (const { ref, films: shown, ...s } of found) {
         const row = {

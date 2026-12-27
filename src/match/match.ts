@@ -108,13 +108,13 @@ function fromTmdb(d: TmdbDetails): MatchedFilm {
   };
 }
 
-function localFilm(group: FilmToMatch[]): MatchedFilm {
+export function localFilm(group: FilmToMatch[]): MatchedFilm {
   const best = group.find((f) => f.directors.length) ?? group[0];
   const letters = group.map((f) => cleanTitle(f.title));
   // Prefer a title that is not all capitals.
   const title = letters.find((t) => t !== t.toUpperCase()) ?? letters[0];
   return {
-    id: `local:${normaliseTitle(best.title)}|${best.directors.map(normaliseTitle).sort().join(",")}`,
+    id: `local:${normaliseTitle(best.title)}|${best.directors.map(normaliseTitle).sort().join(",") || (best.year ?? "")}`,
     tmdbId: null,
     title,
     originalTitle: null,
@@ -137,28 +137,29 @@ async function findOnTmdb(group: FilmToMatch[], directory: FilmDirectory): Promi
   const titles = [...new Set(group.flatMap((f) => [f.title, ...f.altTitles]).map(cleanTitle))];
   const directors = group.flatMap((f) => f.directors);
   const years = group.map((f) => f.year).filter((y) => y !== null);
-  const seen = new Set<number>();
-  const exact: TmdbDetails[] = [];
+  const found = new Map<number, { details: TmdbDetails; similarity: number }>();
   for (const title of titles) {
-    for (const candidate of (await directory.search(title)).slice(0, 6)) {
-      if (seen.has(candidate.id)) continue;
-      seen.add(candidate.id);
-      const year = Number(candidate.release_date?.slice(0, 4)) || null;
-      const closeYear = !years.length || !year || years.some((y) => Math.abs(y - year) <= 2);
-      const similarity = Math.max(
-        ...titles.flatMap((t) => [titleSimilarity(t, candidate.title), titleSimilarity(t, candidate.original_title)]),
-      );
-      if (!closeYear && similarity < 1) continue;
-      const details = await directory.details(candidate.id);
-      const known = details.credits.crew.filter((c) => c.job === "Director").map((c) => c.name);
-      if (directors.length) {
-        if (sharesDirector(directors, known) && (similarity >= 0.5 || closeYear)) return details;
-      } else if (similarity === 1 && closeYear) {
-        exact.push(details);
-      }
+    for (const { id, release_date } of (await directory.search(title)).slice(0, 6)) {
+      if (found.has(id)) continue;
+      const details = await directory.details(id);
+      const known = [
+        details.title,
+        details.original_title,
+        ...details.alternative_titles.titles.map((t) => t.title),
+        ...details.translations.translations.flatMap((t) => t.data.title || []),
+      ];
+      const similarity = Math.max(...titles.flatMap((t) => known.map((k) => titleSimilarity(t, k))));
+      const year = Number(release_date?.slice(0, 4)) || null;
+      const crew = details.credits.crew.filter((c) => c.job === "Director").map((c) => c.name);
+      const plausible = directors.length
+        ? sharesDirector(directors, crew) && similarity >= 0.6
+        : similarity === 1 && (!years.length || !year || years.some((y) => Math.abs(y - year) <= 2));
+      if (plausible) found.set(id, { details, similarity });
     }
   }
-  return exact.length === 1 ? exact[0] : null;
+  const [best, next] = [...found.values()].sort((x, y) => y.similarity - x.similarity);
+  // Equally good candidates: doubtful.
+  return best && best.similarity !== next?.similarity ? best.details : null;
 }
 
 export async function matchFilms(
@@ -168,8 +169,20 @@ export async function matchFilms(
 ): Promise<MatchResult> {
   const result: MatchResult = { films: new Map(), assignments: new Map(), warnings: [] };
   const assign = (film: MatchedFilm, group: FilmToMatch[]) => {
-    if (!result.films.has(film.id)) result.films.set(film.id, film);
-    for (const f of group) result.assignments.set(assignmentKey(f), film.id);
+    // Two groups kept apart must not meet again under one local identifier.
+    const id = film.tmdbId || !result.films.has(film.id) ? film.id : `${film.id}|${group[0].cinemaId}:${group[0].key}`;
+    if (!result.films.has(id)) result.films.set(id, { ...film, id });
+    for (const f of group) result.assignments.set(assignmentKey(f), id);
+  };
+
+  /** TMDB being down must not hide a screening. */
+  const lookUp = async (title: string, find: () => Promise<TmdbDetails | null>) => {
+    try {
+      return await find();
+    } catch (error) {
+      result.warnings.push(`${title}: ${error instanceof Error ? error.message : error}`);
+      return null;
+    }
   };
 
   const automatic: FilmToMatch[] = [];
@@ -180,20 +193,14 @@ export async function matchFilms(
     if (override?.tmdbId === null) {
       const alone = localFilm([film]);
       assign({ ...alone, id: `${alone.id}|${film.cinemaId}` }, [film]);
-    } else if (override && directory) {
-      assign(fromTmdb(await directory.details(override.tmdbId!)), [film]);
-    } else {
-      automatic.push(film);
+      continue;
     }
+    const chosen = override && directory && (await lookUp(film.title, () => directory.details(override.tmdbId!)));
+    if (chosen) assign(fromTmdb(chosen), [film]);
+    else automatic.push(film);
   }
   for (const group of cluster(automatic)) {
-    let details: TmdbDetails | null = null;
-    try {
-      details = directory && (await findOnTmdb(group, directory));
-    } catch (error) {
-      // TMDB being down must not hide a screening.
-      result.warnings.push(`${group[0].title}: ${error instanceof Error ? error.message : error}`);
-    }
+    const details = directory && (await lookUp(group[0].title, () => findOnTmdb(group, directory)));
     assign(details ? fromTmdb(details) : localFilm(group), group);
   }
   return result;

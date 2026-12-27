@@ -4,9 +4,9 @@ import type { Connector } from "../src/connectors/types";
 import { openDb } from "../src/db/client";
 import { collectionRun, screening } from "../src/db/schema";
 
-const http = { get: () => Promise.reject(new Error("no network in tests")) };
+const http = { for: () => ({ get: () => Promise.reject(new Error("no network in tests")) }) };
 const show = (ref: string, startsAt: string) => ({ ref, startsAt, films: [{ key: "f", title: "Film" }] });
-const source = (cinemaId: string, collectFn: Connector["collect"]): Connector => ({ cinemaId, collect: collectFn });
+const source = (cinemaId: string, collectFn: Connector["collect"]): Connector => ({ cinemaId, origins: [], collect: collectFn });
 
 it("isolates failures and keeps previous and past screenings", async () => {
   const db = await openDb(":memory:");

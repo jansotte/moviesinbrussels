@@ -16,7 +16,6 @@ export function parseUgcDay(html: string, day: Day, ugcId: number): SourceScreen
   const $ = cheerio.load(html);
   const films = $(".component--cinema-list-item");
   const buttons = $("button[data-showing]");
-  if (films.length === 0 && !$("body").text().trim()) return [];
   if (films.length === 0) throw new MarkupError("UGC: no film block found");
 
   const [y, m, d] = day.split("-");
@@ -74,6 +73,7 @@ export function parseUgcDay(html: string, day: Day, ugcId: number): SourceScreen
 
 export const ugc = (cinemaId: string, ugcId: number): Connector => ({
   cinemaId,
+  origins: ["https://www.ugc.be"],
   async collect(days, http) {
     const all: SourceScreeningInput[] = [];
     for (const day of days) {

@@ -1,8 +1,10 @@
 import { z } from "zod";
 import type { Day } from "../domain/time";
 
-/** "fr_audio"/"nl_audio": the source only says the audio is French/Dutch, not whether it is a dub. */
-export const AUDIO = ["original", "fr_audio", "nl_audio", "silent", "unknown"] as const;
+const webUrl = z.url({ protocol: /^https?$/ });
+
+/** "fr"/"nl": version in that language; the source does not say whether it is a dub. */
+export const AUDIO = ["original", "fr", "nl", "silent", "unknown"] as const;
 export const TAGS = ["preview", "event", "retrospective", "festival"] as const;
 
 export const sourceFilmSchema = z.object({
@@ -14,7 +16,7 @@ export const sourceFilmSchema = z.object({
   directors: z.array(z.string()).default([]),
   year: z.number().int().min(1880).max(2100).nullable().default(null),
   runtime: z.number().int().positive().nullable().default(null),
-  url: z.url().nullable().default(null),
+  url: webUrl.nullable().default(null),
 });
 
 export const screeningSchema = z.object({
@@ -35,7 +37,7 @@ export const screeningSchema = z.object({
   /** Cycle or label exactly as the source states it. */
   label: z.string().nullable().default(null),
   passExceptions: z.array(z.enum(["cineville", "ugc_unlimited"])).default([]),
-  bookingUrl: z.url().nullable().default(null),
+  bookingUrl: webUrl.nullable().default(null),
 });
 
 export type SourceFilm = z.infer<typeof sourceFilmSchema>;
@@ -50,6 +52,8 @@ export interface Http {
 
 export interface Connector {
   cinemaId: string;
+  /** The only origins this connector may contact: links found in pages are not trusted. */
+  origins: string[];
   collect(days: Day[], http: Http): Promise<SourceScreeningInput[]>;
 }
 

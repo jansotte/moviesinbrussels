@@ -24,9 +24,9 @@ export function parseVersion(raw: string): Version {
   const noSubtitles = /^nst$/i.test(rest);
   const [spoken, subtitled] = noSubtitles ? ["", undefined] : rest.split(/st\.?\s*/i);
   const audio =
-    code === "VO" || code === "VOF" ? "original" : code === "VF" || code === "VFR" ? "fr_audio" : "nl_audio";
+    code === "VO" || code === "VOF" ? "original" : code === "VF" || code === "VFR" ? "fr" : "nl";
   const audioLanguages =
-    audio === "nl_audio" ? ["nl"] : code === "VO" ? languages(spoken) : ["fr"];
+    audio === "nl" ? ["nl"] : code === "VO" ? languages(spoken) : ["fr"];
   return {
     audio,
     audioLanguages,

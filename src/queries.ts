@@ -9,7 +9,7 @@ import { dayStatus, type DayStatus } from "./domain/programme";
 import { addDays, dayRange, minutesInto, programmeWeekStart, today, type Day } from "./domain/time";
 
 export type Film = typeof film.$inferSelect & { release: Release };
-export type Audio = "original" | "fr_dub" | "nl_dub" | "silent" | "unknown";
+export type Audio = "original" | "fr" | "nl" | "silent" | "unknown";
 
 export interface Showing {
   id: string;
@@ -40,12 +40,8 @@ export interface CinemaDay {
 const DEFAULT_RUNTIME = 100;
 const covered = new Set(connectors.map((c) => c.cinemaId));
 
-/** "VF" is a dub, unless the film itself was made in French. */
-function resolveAudio(audio: string, languages: string[], film: Film): Audio {
-  if (audio === "fr_audio") return film.originalLanguage === "fr" ? "original" : "fr_dub";
-  if (audio === "nl_audio") return film.originalLanguage === "nl" ? "original" : "nl_dub";
-  return audio as Audio;
-}
+/** The French version of a French film is its original version. */
+const resolveAudio = (audio: string, film: Film) => (audio === film.originalLanguage ? "original" : audio) as Audio;
 
 /** Everything the interface needs for the whole window, classified before any filter applies. */
 export async function loadProgramme(db: Db, now = new Date()) {
@@ -75,10 +71,11 @@ export async function loadProgramme(db: Db, now = new Date()) {
   );
   const pickContext = {
     history,
+    from: first,
     release,
     observed: (cinemaId: string, day: Day) => observedDays.has(`${cinemaId} ${day}`),
     isUgc,
-    ugcCinemaIds: cinemas.map((c) => c.id).filter(isUgc),
+    ugcCinemaIds: [...covered].filter(isUgc),
   };
 
   const showings = rows
@@ -95,7 +92,7 @@ export async function loadProgramme(db: Db, now = new Date()) {
           films: shown,
           start,
           end: r.endsAt ? minutesInto(r.day, r.endsAt) : start + runtime,
-          audio: resolveAudio(r.audio, r.audioLanguages, shown[0]),
+          audio: resolveAudio(r.audio, shown[0]),
           pick: ids.some((filmId) => isDailyPick({ ...r, filmId }, pickContext)),
         },
       ];

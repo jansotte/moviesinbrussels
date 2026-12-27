@@ -53,6 +53,14 @@ describe("without TMDB", () => {
     ]);
     expect(a).not.toBe(b);
   });
+  it("keeps homonyms of different years apart when no director is known", async () => {
+    const r = await matchFilms(
+      [film("ugc", "Dune", { key: "1", year: 1984 }), film("palace", "Dune", { key: "2", year: 2021 })],
+      [],
+      null,
+    );
+    expect(r.films.size).toBe(2);
+  });
   it("merges through an alternative title", async () => {
     const [a, b] = await idOf([
       film("cinematek", "De verachting", { altTitles: ["Le Mépris"], directors: ["Jean-Luc Godard"] }),
@@ -78,6 +86,17 @@ describe("with TMDB", () => {
   it("prefers no match to a film by another director", async () => {
     const [id] = await idOf([film("nova", "Dune : Part Three", { directors: ["Someone Else"] })], directory(dune));
     expect(id).toMatch(/^local:/);
+  });
+  it("does not settle for another film by the same director", async () => {
+    const other = details(3, "Blade Runner 2049", "Blade Runner 2049", "Denis Villeneuve", 2017);
+    const eager: FilmDirectory = { search: async () => [other], details: async () => other };
+    const [id] = await idOf([film("nova", "Dune", { directors: ["Denis Villeneuve"] })], eager);
+    expect(id).toMatch(/^local:/);
+  });
+  it("survives an override that TMDB no longer knows", async () => {
+    const gone: FilmDirectory = { search: async () => [], details: () => Promise.reject(new Error("HTTP 404")) };
+    const r = await matchFilms([film("nova", "Fjord")], [{ title: "Fjord", tmdbId: 9 }], gone);
+    expect(r.assignments.size).toBe(1);
   });
   it("keeps unmatched shorts visible", async () => {
     const [id] = await idOf([film("nova", "Compil 3")], directory(dune));
