@@ -17,6 +17,8 @@ interface Props {
 const LANE = 70;
 /** Short films get a block of one hour, to stay readable. */
 const SHORTEST = 60;
+/** At least six hours, so that a single screening does not fill the row. */
+const SPAN = 360;
 /** The narrowest the hours can be, in pixels: the window minus the names, or a horizontal scroll. */
 const NARROWEST = 1160;
 
@@ -29,8 +31,9 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
   // All the day's screenings: the hours must not move with the filters.
   const blocks = (list: ShowingView[]) => list.map((s) => ({ ...s, blockEnd: Math.max(s.end, s.start + SHORTEST) }));
   const whole = blocks(view.showings.filter((s) => s.day === day));
-  const from = Math.min(...whole.map((s) => s.start), 1200) - 8;
-  const to = Math.max(...whole.map((s) => s.blockEnd), 1320) + 2;
+  const first = whole.length ? Math.min(...whole.map((s) => s.start)) : 14 * 60;
+  const from = first - 8;
+  const to = Math.max(...whole.map((s) => s.blockEnd), first + SPAN) + 2;
   const share = (minutes: number) => minutes / (to - from);
   const x = (minutes: number) => `${share(minutes - from) * 100}%`;
   const nowVisible = now !== null && now >= from && now <= to;
@@ -109,10 +112,10 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
                           area={2500}
                           max={23}
                           min={16}
-                          onColour={rare && !past}
+                          on={rare && !past ? "film" : "page"}
                         />
                       </span>
-                      {rare && <span className="sr-only">{t("rare")}</span>}
+                      <span className="sr-only">{[describe(s), rare && t("rare")].filter(Boolean).join(", ")}</span>
                     </button>
                   );
                 })}
@@ -143,7 +146,7 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
           <strong>{t("failing")}</strong> {failing.join(", ")}
         </p>
       )}
-      {upcoming.length === 0 && <p className="border-t-3 border-ink px-4 py-6 text-mute">{t("noMatch")}</p>}
+      {upcoming.length === 0 && <p className="border-t-3 border-ink px-4 py-6 text-mute">{t(showings.length ? "dayOver" : "noMatch")}</p>}
       <ul>
         {upcoming.map((s) => {
           const film = view.films[s.filmIds[0]];
@@ -168,7 +171,7 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
                     area={rare ? 6500 : 3200}
                     max={rare ? 32 : 24}
                     min={18}
-                    onColour={rare}
+                    on={rare ? "film" : "page"}
                   />
                   <span className="text-sm leading-[19px] font-medium">
                     {cinema.name}

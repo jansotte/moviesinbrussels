@@ -13,6 +13,7 @@
   "failing": "Laatste update mislukt",
   "partial": "Programma onvolledig",
   "noMatch": "Geen passende voorstellingen",
+  "dayOver": "Geen voorstellingen meer vandaag",
   "with": "Met {titles}",
   "originalTitle": "Originele titel: {title}",
   "minutes": "{n} min",
@@ -44,6 +45,7 @@
     "878": "Sciencefiction",
     "53": "Thriller",
     "10752": "Oorlog",
+    "37": "Western",
     "0": "Zonder genre"
   },
   "cinemas": {

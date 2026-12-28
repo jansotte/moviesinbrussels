@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
 import { collect } from "../src/collect";
 import type { Connector } from "../src/connectors/types";
+import type { FilmDirectory, TmdbDetails } from "../src/match/tmdb";
 import { openDb } from "../src/db/client";
-import { collectionRun, screening } from "../src/db/schema";
+import { collectionRun, film, screening, sourceFilm } from "../src/db/schema";
 
 const http = { for: () => ({ get: () => Promise.reject(new Error("no network in tests")) }) };
 const show = (ref: string, startsAt: string) => ({ ref, startsAt, films: [{ key: "f", title: "Film" }] });
@@ -33,4 +34,31 @@ it("isolates failures and keeps previous and past screenings", async () => {
   const [result] = await run("16", source("palace", async () => []));
   expect(result.ok).toBe(false);
   expect(await refs()).toEqual(["palace:1", "palace:3"]);
+});
+
+it("keeps what is known of a film when TMDB fails", async () => {
+  const db = await openDb(":memory:");
+  const details: TmdbDetails = {
+    id: 1, title: "Film", original_title: "Film", original_language: "en", vote_average: 0, vote_count: 0, poster_path: "/p.jpg",
+    production_countries: [], genres: [], images: { logos: [] }, credits: { cast: [], crew: [] },
+    alternative_titles: { titles: [] }, translations: { translations: [] },
+  };
+  const down = () => Promise.reject(new Error("HTTP 503"));
+  const working: FilmDirectory = {
+    search: async () => [{ id: 1, title: "Film", original_title: "Film" }],
+    details: async () => details,
+    look: async () => ({ colour: "#c0ffee", lettering: {} }),
+  };
+  const known = async (directory: FilmDirectory | null) => {
+    const connectors = [source("palace", async () => [show("1", "2026-12-28T20:00:00Z")])];
+    await collect(db, { http, connectors, directory, now: new Date("2026-12-28T10:00:00Z") });
+    const [{ filmId }] = await db.select().from(sourceFilm);
+    const { posterPath, colour } = (await db.select().from(film)).find((f) => f.id === filmId)!;
+    return { filmId, posterPath, colour };
+  };
+  const before = await known(working);
+  expect(before).toEqual({ filmId: "tmdb:1", posterPath: "/p.jpg", colour: "#c0ffee" });
+  expect(await known({ ...working, search: down })).toEqual(before);
+  expect(await known({ ...working, look: down })).toEqual(before);
+  expect(await known(null)).toEqual(before);
 });

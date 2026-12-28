@@ -21,7 +21,7 @@ export const dayColour = (day: string) => DAY_COLOURS[new Date(day).getUTCDay()]
 
 /** The film's colour and the ink to write on it, as CSS variables. */
 export const filmColours = (film: FilmView) =>
-  ({ "--film": film.colour, "--on-film": film.ink === "dark" ? "#141210" : "#fff" }) as CSSProperties;
+  ({ "--film": film.colour, "--on-film": film.ink === "dark" ? "#000" : "#fff" }) as CSSProperties;
 
 /** 20 x 20. */
 export const STAR = "M10 1.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.1 4.7 18l1.1-6L1.4 7.8l6-.8z";
@@ -48,8 +48,17 @@ export function Dropdown(props: { label: ReactNode; className: string; panel: st
     events.forEach((name) => document.addEventListener(name, close));
     return () => events.forEach((name) => document.removeEventListener(name, close));
   }, []);
+  const open = () => {
+    if (!ref.current!.open) return;
+    props.onOpen?.();
+    // On a computer, keeps a wide panel inside the window.
+    const panel = ref.current!.lastElementChild as HTMLElement;
+    panel.style.translate = "none";
+    const { width, right } = panel.getBoundingClientRect();
+    if (width < innerWidth) panel.style.translate = `${Math.min(0, innerWidth - 24 - right)}px`;
+  };
   return (
-    <details ref={ref} className="group min-w-0 lg:relative" onToggle={(e) => e.currentTarget.open && props.onOpen?.()}>
+    <details ref={ref} className="group min-w-0 lg:relative" onToggle={open}>
       <summary className={`flex h-11 list-none items-center group-open:bg-accent group-open:text-dark [&::-webkit-details-marker]:hidden ${props.className}`}>
         {props.label}
       </summary>

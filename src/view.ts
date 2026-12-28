@@ -10,7 +10,7 @@ function inkOn(colour: string): "dark" | "light" {
     const v = parseInt(colour.slice(i, i + 2), 16) / 255;
     return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "dark" : "light";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "dark" : "light";
 }
 
 /** Only what the browser needs, with film texts already in the page's language. */

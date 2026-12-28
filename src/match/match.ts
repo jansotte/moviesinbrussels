@@ -51,6 +51,8 @@ export interface MatchResult {
   /** "<cinema>\n<source key>" -> film id */
   assignments: Map<string, string>;
   warnings: string[];
+  /** Films for which TMDB failed or was not asked: what was known before is better. */
+  incomplete: Set<string>;
 }
 
 export const assignmentKey = (f: { cinemaId: string; key: string }) => `${f.cinemaId}\n${f.key}`;
@@ -201,21 +203,22 @@ export async function matchFilms(
   overrides: Override[],
   directory: FilmDirectory | null,
 ): Promise<MatchResult> {
-  const result: MatchResult = { films: new Map(), assignments: new Map(), warnings: [] };
+  const result: MatchResult = { films: new Map(), assignments: new Map(), warnings: [], incomplete: new Set() };
   const assign = (film: MatchedFilm, group: FilmToMatch[]) => {
     // Two groups kept apart must not meet again under one local identifier.
     const id = film.tmdbId || !result.films.has(film.id) ? film.id : `${film.id}|${group[0].cinemaId}:${group[0].key}`;
     if (!result.films.has(id)) result.films.set(id, { ...film, id });
     for (const f of group) result.assignments.set(assignmentKey(f), id);
+    return id;
   };
 
-  /** TMDB being down must not hide a screening. */
+  /** TMDB being down must not hide a screening: undefined then. */
   const lookUp = async <T>(title: string, find: () => Promise<T | null>) => {
     try {
       return await find();
     } catch (error) {
       result.warnings.push(`${title}: ${error instanceof Error ? error.message : error}`);
-      return null;
+      return undefined;
     }
   };
 
@@ -231,18 +234,22 @@ export async function matchFilms(
     }
     if (override) {
       const { tmdbId } = override;
-      const details = directory && (await lookUp(film.title, () => directory.details(tmdbId!)));
-      assign(details ? fromTmdb(details) : { ...localFilm([film]), id: `tmdb:${tmdbId}`, tmdbId }, [film]);
+      const details = directory ? await lookUp(film.title, () => directory.details(tmdbId!)) : undefined;
+      const id = assign(details ? fromTmdb(details) : { ...localFilm([film]), id: `tmdb:${tmdbId}`, tmdbId }, [film]);
+      if (!details) result.incomplete.add(id);
     } else automatic.push(film);
   }
   for (const group of cluster(automatic)) {
-    const details = directory && (await lookUp(group[0].title, () => findOnTmdb(group, directory)));
-    assign(details ? fromTmdb(details) : localFilm(group), group);
+    const details = directory ? await lookUp(group[0].title, () => findOnTmdb(group, directory)) : undefined;
+    const id = assign(details ? fromTmdb(details) : localFilm(group), group);
+    if (details === undefined) result.incomplete.add(id);
   }
   for (const film of result.films.values()) {
     const { tmdbId } = film;
     if (!directory || !tmdbId) continue;
-    Object.assign(film, await lookUp(film.title, () => directory.look(tmdbId)));
+    const look = await lookUp(film.title, () => directory.look(tmdbId));
+    if (look) Object.assign(film, look);
+    else result.incomplete.add(film.id);
     if (overrides.some((o) => o.lettering === false && o.tmdbId === tmdbId)) film.lettering = null;
   }
   return result;

@@ -19,7 +19,6 @@ export function FilmDialog({ view, filmId, now, onClose }: Props) {
   const date = useDate();
   const describe = useDescribe();
   const ref = useRef<HTMLDialogElement>(null);
-  // Braces matter: Chrome's scrollTo returns a promise, which React would take for a cleanup function.
   useEffect(() => {
     ref.current?.showModal();
   }, []);
@@ -49,7 +48,7 @@ export function FilmDialog({ view, filmId, now, onClose }: Props) {
         <Poster src={film.poster} className="aspect-2/3 w-full lg:h-[min(780px,92vh)] lg:w-auto" />
         <div className="grid min-w-0 content-start gap-3.5 px-4 pt-4.5 pb-7 text-[15px] lg:w-[660px] lg:overflow-y-auto lg:px-8 lg:pt-8">
           <h2 id="film-title" className="mr-12">
-            <Title film={film} height={64} area={16000} max={44} min={24} onColour />
+            <Title film={film} height={64} area={16000} max={44} min={24} on="both" />
           </h2>
           <div className="font-medium">
             <p>{[film.directors.join(", "), film.year, film.runtime && t("minutes", { n: film.runtime })].filter(Boolean).join(", ")}</p>

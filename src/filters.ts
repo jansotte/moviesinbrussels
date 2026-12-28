@@ -2,7 +2,7 @@ import type { PassId } from "./cinemas";
 import type { CinemaView, FilmView, ShowingView, View } from "./view";
 
 /** TMDB's film genres, but "TV Movie". */
-export const GENRES = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752] as const;
+export const GENRES = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752, 37] as const;
 export const NO_GENRE = 0;
 
 export const PASSES: PassId[] = ["cineville", "ugc_unlimited"];
@@ -60,7 +60,7 @@ export function highlights(days: ShowingView[][], films: View["films"], count = 
   for (const showings of days) {
     const rare = showings.filter((s) => {
       const film = films[s.filmIds[0]];
-      return s.release === "rare" && film.poster && (film.runtime ?? 0) >= 30;
+      return s.release === "rare" && s.filmIds.length === 1 && film.poster && (film.runtime ?? 0) >= 30;
     });
     const year = Number(showings[0]?.day.slice(0, 4));
     const first = (s: ShowingView) => s.tags.length > 0 || (films[s.filmIds[0]].year ?? year) <= year - 2;

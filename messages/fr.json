@@ -13,6 +13,7 @@
   "failing": "Échec de la dernière mise à jour",
   "partial": "Programme incomplet",
   "noMatch": "Aucune séance correspondante",
+  "dayOver": "Plus de séances aujourd’hui",
   "with": "Avec {titles}",
   "originalTitle": "Titre original : {title}",
   "minutes": "{n} min",
@@ -44,6 +45,7 @@
     "878": "Science-Fiction",
     "53": "Thriller",
     "10752": "Guerre",
+    "37": "Western",
     "0": "Sans genre"
   },
   "cinemas": {

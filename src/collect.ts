@@ -111,8 +111,11 @@ export async function rematch(db: Db, directory: FilmDirectory | null, now = new
   const entries = (await db.select().from(sourceFilm)).filter((f) => used.has(assignmentKey(f)));
   const result = await matchFilms(entries, overrides as Override[], directory);
   const [first, ...others]: BatchItem<"sqlite">[] = [
-    ...[...result.films.values()].map((row) => db.insert(film).values(row).onConflictDoUpdate({ target: film.id, set: row })),
-    ...entries.map((f) =>
+    ...[...result.films.values()].map((row) => {
+      const insert = db.insert(film).values(row);
+      return result.incomplete.has(row.id) ? insert.onConflictDoNothing() : insert.onConflictDoUpdate({ target: film.id, set: row });
+    }),
+    ...entries.filter((f) => !(f.filmId?.startsWith("tmdb:") && result.incomplete.has(result.assignments.get(assignmentKey(f))!))).map((f) =>
       db
         .update(sourceFilm)
         .set({ filmId: result.assignments.get(assignmentKey(f)) })

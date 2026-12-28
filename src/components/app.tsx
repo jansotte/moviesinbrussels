@@ -75,7 +75,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
             <button
               key={d}
               aria-pressed={d === day}
-              aria-label={date(d, { weekday: "long", day: "numeric", month: "long" })}
+              aria-label={[i === 0 && t("today"), date(d, { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(", ")}
               onClick={() => setDay(d)}
               className="h-[46px] min-w-0 flex-[1_1_0] overflow-hidden font-display text-[15px] font-extrabold whitespace-nowrap text-dark transition-[flex-grow] duration-300 ease-out focus-visible:-outline-offset-4 focus-visible:outline-dark aria-pressed:grow-[2.4] motion-reduce:transition-none lg:h-11 lg:px-4 lg:text-left"
               style={{ background: dayColour(d) }}

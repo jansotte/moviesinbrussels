@@ -44,8 +44,8 @@ describe("highlights", () => {
   });
   it("prefers special screenings of recent films too", () =>
     expect(ids([[at("recent", 600), at("fresh", 700, { tags: ["preview"] })]], 1)).toEqual(["fresh"]));
-  it("leaves out wide releases, shorts and films without a poster", () =>
-    expect(ids([[at("old", 600, { release: "wide" }), at("short", 700), at("bare", 800)]])).toEqual([]));
+  it("leaves out wide releases, shorts, double bills and films without a poster", () =>
+    expect(ids([[at("old", 600, { release: "wide" }), at("short", 700), at("bare", 800), at("old", 900, { filmIds: ["old", "older"] })]])).toEqual([]));
   it("fills the gaps with the next day", () => expect(ids([[at("old", 1200)], [at("older", 600), at("old", 700)]])).toEqual(["old", "older"]));
 });
 

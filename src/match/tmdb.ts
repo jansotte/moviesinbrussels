@@ -85,8 +85,10 @@ export function tmdb(db: Db, key: string): FilmDirectory {
     if (!res.ok) throw new Error(`TMDB HTTP ${res.status} for ${path}`);
     return schema.parse(await res.json()); // Only what the schema names is kept and cached.
   };
+  /** Null when TMDB no longer has it. */
   const image = async (path: string) => {
     const res = await fetch(`https://image.tmdb.org/t/p/w300${path}`, { signal: AbortSignal.timeout(15_000) });
+    if (res.status === 404) return null;
     if (!res.ok) throw new Error(`TMDB HTTP ${res.status} for ${path}`);
     return Buffer.from(await res.arrayBuffer());
   };
@@ -110,12 +112,14 @@ export function tmdb(db: Db, key: string): FilmDirectory {
           const ranked = [...own.filter((l) => l.aspect_ratio >= 1.6), ...own.filter((l) => l.aspect_ratio < 1.6)];
           for (const { file_path, aspect_ratio: ratio } of ranked.slice(0, 3)) {
             const path = file_path.replace(/\.svg$/, ".png");
-            if (!(await isReadable(await image(path)))) continue;
+            const drawing = await image(path);
+            if (!drawing || !(await isReadable(drawing))) continue;
             lettering[language] = { path, ratio };
             break;
           }
         }
-        return { colour: poster_path ? await posterColour(await image(poster_path)) : null, lettering };
+        const poster = poster_path && (await image(poster_path));
+        return { colour: poster ? await posterColour(poster) : null, lettering };
       }),
   };
 }

@@ -18,7 +18,12 @@
   --panel: light-dark(#ebe6dc, #252321);
   --ink: light-dark(#141210, #f7f4ee);
   --mute: light-dark(#5c5853, #b3ada8);
-  --tint: light-dark(26%, 38%);
+  --tint: 26%;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tint: 38%;
+  }
 }
 
 @layer base {

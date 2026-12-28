@@ -62,17 +62,17 @@ interface Props {
   width?: number;
   max: number;
   min: number;
-  /** On the film's colour, or on the page's background. */
-  onColour: boolean;
+  /** Written on the film's colour, on the page's background, or on the first in light mode and the second in dark mode. */
+  on: "film" | "page" | "both";
 }
 
 /** The film's own title artwork in one ink, or stretched letters when there is none. */
-export function Title({ film, text = film.title, height, area, width = Infinity, max, min, onColour }: Props) {
+export function Title({ film, text = film.title, height, area, width = Infinity, max, min, on }: Props) {
   const { lettering } = film;
   if (!lettering || text !== film.title || (height < 40 && lettering.ratio < 1.6) || width / lettering.ratio < 9) {
     return <Stretched text={text} max={max} min={min} />;
   }
-  const ink = !onColour ? "ink-dark dark:ink-light" : film.ink === "dark" ? "ink-dark" : "ink-light";
+  const ink = `${on === "page" || film.ink === "dark" ? "ink-dark" : "ink-light"} ${on === "film" ? "" : "dark:ink-light"}`;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- TMDB already serves the right size
     <img
