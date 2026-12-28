@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next build && next start",
     "collect": "tsx src/collect-cli.ts",
+    "collect:nova": "WINDOW_DAYS=31 tsx --env-file=.env.online src/collect-cli.ts nova",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

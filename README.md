@@ -67,5 +67,9 @@ The website runs on Vercel and only reads a [Turso](https://turso.tech) database
 | `DATABASE_AUTH_TOKEN` | read-only token | read and write token |
 | `TMDB_API_KEY` | not needed | yes |
 
+Nova's site refuses GitHub's servers. About once a month, run `pnpm collect:nova` at home: it reads
+the next 31 days into the online database, whose `DATABASE_URL` and `DATABASE_AUTH_TOKEN` (read and
+write) it takes from a file named `.env.online`.
+
 The site is for personal use, as Cinebel requires: search engines are asked not to list it.
 GitHub stops scheduled runs after 60 days without a commit: start them again from the Actions page.
