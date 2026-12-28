@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl";
 import { clock, lanes, missed } from "@/filters";
 import type { CinemaView, ShowingView, View } from "@/view";
+import { FinCard } from "./fin";
+import { Mark } from "./mark";
 import { Title } from "./title";
 import { filmColours, Passes, Poster, titleOf, useDescribe } from "./ui";
 
@@ -26,8 +28,6 @@ const NARROWEST = 1160;
 export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props) {
   const t = useTranslations();
   const describe = useDescribe();
-  if (cinemas.length === 0) return <p className="p-6 text-mute">{t("noMatch")}</p>;
-
   // All the day's screenings: the hours must not move with the filters.
   const blocks = (list: ShowingView[]) => list.map((s) => ({ ...s, blockEnd: Math.max(s.end, s.start + SHORTEST) }));
   const whole = blocks(view.showings.filter((s) => s.day === day));
@@ -38,12 +38,12 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
   const x = (minutes: number) => `${share(minutes - from) * 100}%`;
   const nowVisible = now !== null && now >= from && now <= to;
   const hours = Array.from({ length: 30 }, (_, h) => h).filter(
-    (h) => h * 60 > from + 15 && h * 60 < to - 15 && !(nowVisible && Math.abs(h * 60 - now) < 35),
+    (h) => h * 60 > from + 15 && h * 60 < to - 15 && !(nowVisible && Math.abs(h * 60 - now) < 45),
   );
   return (
     <div className="overflow-x-auto px-6 pt-2.5">
-      <div style={{ minWidth: NARROWEST + 150 }}>
-        <div aria-hidden className="relative ml-[150px] h-7 text-sm font-semibold">
+      <div style={{ minWidth: NARROWEST + 176 }}>
+        <div aria-hidden className="relative ml-[176px] h-7 text-sm font-semibold">
           {hours.map((h) => (
             <span key={h} className="absolute -translate-x-1/2" style={{ left: x(h * 60) }}>
               {h % 24}h
@@ -60,9 +60,10 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
           const lane = lanes(own.map((s) => ({ start: s.start, end: s.blockEnd })));
           const { status, partial } = c.days[day];
           return (
-            <section key={c.id} aria-label={c.name} className="grid grid-cols-[150px_minmax(0,1fr)] border-t-3 border-ink">
+            <section key={c.id} aria-label={c.name} className="grid grid-cols-[176px_minmax(0,1fr)] border-t-3 border-ink">
               <div className="sticky left-0 z-10 grid content-start gap-1.5 bg-bg py-2.5 pr-2">
-                <h2 className="font-display text-[17px] leading-[1.1] font-[850] font-stretch-[88%]">
+                <h2 className="flex items-center gap-2.5 font-display text-[17px] leading-[1.1] font-[850] font-stretch-[88%]">
+                  <Mark cinemaId={c.id} className="size-7" />
                   <a href={c.website} target="_blank" rel="noreferrer" className="underline-offset-3 hover:underline">
                     {c.name}
                   </a>
@@ -132,7 +133,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
 }
 
 /** The same screenings by start time, for narrow screens. Past ones are left out. */
-export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
+export function List({ view, day, cinemas, showings, now, onSelect, onNextDay }: Props & { onNextDay: () => void }) {
   const t = useTranslations();
   const describe = useDescribe();
   const cinemaOf = new Map(cinemas.map((c) => [c.id, c]));
@@ -146,7 +147,6 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
           <strong>{t("failing")}</strong> {failing.join(", ")}
         </p>
       )}
-      {upcoming.length === 0 && <p className="border-t-3 border-ink px-4 py-6 text-mute">{t(showings.length ? "dayOver" : "noMatch")}</p>}
       <ul>
         {upcoming.map((s) => {
           const film = view.films[s.filmIds[0]];
@@ -186,8 +186,9 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
           );
         })}
       </ul>
+      {now !== null && showings.length > 0 && <FinCard tomorrow={view.days[1]} onNext={onNextDay} />}
       {notes.length > 0 && (
-        <ul className="grid gap-2 border-t-3 border-ink px-4 pt-4 text-sm text-mute">
+        <ul className="grid gap-2 border-ink px-4 pt-4 not-first:border-t-3 text-sm text-mute">
           {notes.map((c) => (
             <li key={c.id}>
               <strong className="text-ink">{c.name}</strong>{" "}

@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { refresh } from "../../app/actions";
 import type { CinemaView } from "@/view";
 
-export function Footer({ cinemas, updated }: { cinemas: CinemaView[]; updated?: string }) {
+export function Footer({ cinemas, updated, onPrint }: { cinemas: CinemaView[]; updated?: string; onPrint: () => void }) {
   const t = useTranslations();
   return (
     <footer className="mt-auto pt-8 text-sm">
@@ -19,7 +19,18 @@ export function Footer({ cinemas, updated }: { cinemas: CinemaView[]; updated?: 
           ))}
         </nav>
         <div className="grid gap-3 leading-normal lg:grid-cols-3 lg:gap-9">
-          <p>{t("footer.about")}</p>
+          <div>
+            <p>{t("footer.about")}</p>
+            <button
+              onClick={onPrint}
+              className="mt-2.5 flex h-11 items-center gap-2.5 bg-dark px-3.5 font-display text-[15px] font-extrabold text-white"
+            >
+              <svg aria-hidden width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M4 6V1h9v5M4 12H1V6h15v6h-3M4 10h9v6H4z" />
+              </svg>
+              {t("print.button")}
+            </button>
+          </div>
           <div>
             <p>{t("footer.times")}</p>
             <p className="xl:hidden">{updated}</p>
@@ -45,7 +56,7 @@ export function Footer({ cinemas, updated }: { cinemas: CinemaView[]; updated?: 
 }
 
 /** The name, stretched to the full width. */
-function Wordmark({ lines, width, size, className }: { lines: string[]; width: number; size: number; className: string }) {
+export function Wordmark({ lines, width, size, className }: { lines: string[]; width: number; size: number; className: string }) {
   return (
     <svg
       aria-hidden

@@ -14,6 +14,10 @@
   "partial": "Programme incomplete",
   "noMatch": "No matching screenings",
   "dayOver": "No more screenings today",
+  "fin": "THE END",
+  "seeDay": "See {day}",
+  "empty": "No screenings match these filters",
+  "clearFilters": "Clear filters",
   "with": "With {title}",
   "originalTitle": "Original title: {title}",
   "minutes": "{n} min",
@@ -25,9 +29,15 @@
     "times": "Times are collected automatically. If in doubt, trust the cinema’s own website.",
     "privacy": "Your filters and favourites stay in this browser. Visits are counted without cookies."
   },
+  "print": {
+    "button": "Print the week",
+    "period": "Rare screenings from {from} to {to}",
+    "none": "Nothing announced yet"
+  },
   "rare": "rare screening",
   "highlights": "Rare screenings",
   "tomorrow": "Tomorrow",
+  "onlyOne": "One screening only",
   "all": "All",
   "show": "Show screenings",
   "genres": {
@@ -62,6 +72,10 @@
     "source": "Source, checked {date}",
     "favourite": "Favourite: {cinema}",
     "moveUp": "Move {cinema} up"
+  },
+  "map": {
+    "canal": "canal",
+    "east": "further east"
   },
   "version": {
     "short": "Language",

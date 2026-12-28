@@ -14,6 +14,10 @@
   "partial": "Programma onvolledig",
   "noMatch": "Geen passende voorstellingen",
   "dayOver": "Geen voorstellingen meer vandaag",
+  "fin": "EINDE",
+  "seeDay": "Bekijk {day}",
+  "empty": "Geen voorstellingen met deze filters",
+  "clearFilters": "Filters wissen",
   "with": "Met {title}",
   "originalTitle": "Originele titel: {title}",
   "minutes": "{n} min",
@@ -25,9 +29,15 @@
     "times": "Uren worden automatisch verzameld. Bij twijfel geldt de website van de bioscoop.",
     "privacy": "Je filters en favorieten blijven in deze browser. Bezoeken worden zonder cookies geteld."
   },
+  "print": {
+    "button": "De week afdrukken",
+    "period": "De zeldzame voorstellingen van {from} tot {to}",
+    "none": "Nog niets aangekondigd"
+  },
   "rare": "zeldzame voorstelling",
   "highlights": "Zeldzame voorstellingen",
   "tomorrow": "Morgen",
+  "onlyOne": "Enige voorstelling",
   "all": "Alle",
   "show": "Toon voorstellingen",
   "genres": {
@@ -62,6 +72,10 @@
     "source": "Bron, nagekeken op {date}",
     "favourite": "Favoriet: {cinema}",
     "moveUp": "{cinema} omhoog"
+  },
+  "map": {
+    "canal": "kanaal",
+    "east": "verder, in het oosten"
   },
   "version": {
     "short": "Taal",

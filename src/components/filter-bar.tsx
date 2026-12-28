@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { PassId } from "@/cinemas";
 import { AUDIO, GENRES, NO_GENRE, noFilters, PASSES, showsCinema, SUBTITLES, type Filters } from "@/filters";
 import type { CinemaView } from "@/view";
+import { CinemaMap } from "./map";
 import { Stretched } from "./title";
 import { Dropdown, PASS_NAME, PassImage, PassLogo, STAR, useDate } from "./ui";
 
@@ -51,7 +52,7 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
         </div>
       </Filter>
       <span className="max-lg:hidden">{t("cinemas.in")}</span>
-      <Filter short={shown < cinemas.length ? cinemaCount : t("cinemas.short")} long={cinemaCount} width="lg:w-[860px]">
+      <Filter short={shown < cinemas.length ? cinemaCount : t("cinemas.short")} long={cinemaCount} width="lg:w-[860px] xl:w-[1200px]">
         <div className="flex items-center gap-5 pb-1.5 lg:gap-6">
           <All onClick={() => set({ hidden: [], passes: [] })} />
           {PASSES.map((id) => {
@@ -67,13 +68,21 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
             );
           })}
         </div>
-        <ul className="lg:grid lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-6 lg:gap-x-8">
-          {cinemas.map((c) => (
-            <li key={c.id} className="border-t-3 border-ink lg:min-h-[70px]">
-              <CinemaChoice cinema={c} filters={filters} onChange={set} />
-            </li>
-          ))}
-        </ul>
+        <div className="gap-7 xl:flex xl:items-start">
+          <ul className="min-w-0 flex-1 lg:grid lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-6 lg:gap-x-8">
+            {cinemas.map((c, i) => (
+              <li key={c.id} className="border-t-3 border-ink lg:min-h-[70px]">
+                <CinemaChoice number={i + 1} cinema={c} filters={filters} onChange={set} />
+              </li>
+            ))}
+          </ul>
+          <CinemaMap
+            cinemas={cinemas}
+            filters={filters}
+            onFlip={(id) => set({ hidden: flip(filters.hidden, id) })}
+            className="mt-4 max-w-[372px] xl:order-first xl:mt-0 xl:w-[320px]"
+          />
+        </div>
       </Filter>
       <span className="max-lg:hidden">{t("version.in")}</span>
       <Filter
@@ -177,7 +186,8 @@ function VersionRow({ label, children }: { label: string; children: ReactNode })
  * The name, struck out when excluded; the passes, linked to their source; a star that puts the cinema
  * first in the timetable, its position there, and an arrow to move it up.
  */
-function CinemaChoice({ cinema, filters, onChange }: { cinema: CinemaView; filters: Filters; onChange: (change: Partial<Filters>) => void }) {
+function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filters; onChange: (change: Partial<Filters>) => void }) {
+  const { number, cinema, filters, onChange } = props;
   const t = useTranslations();
   const date = useDate();
   const on = showsCinema(cinema, filters);
@@ -187,6 +197,9 @@ function CinemaChoice({ cinema, filters, onChange }: { cinema: CinemaView; filte
   return (
     <>
       <div className={`flex items-center ${on ? "" : "text-mute"}`}>
+        <span aria-hidden className="w-6 shrink-0 font-sans text-[15px] font-stretch-100%">
+          {number}
+        </span>
         <button
           aria-pressed={on}
           // Excluded by the pass, not by this button.

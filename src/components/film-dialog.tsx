@@ -1,10 +1,10 @@
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
-import { clock, missed } from "@/filters";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { clock, dayColour, missed } from "@/filters";
 import type { FilmInfo } from "@/db/schema";
 import type { ShowingView, View } from "@/view";
 import { Title } from "./title";
-import { dayColour, filmColours, Passes, Poster, REGION, STAR, useDate, useDescribe } from "./ui";
+import { filmColours, Passes, Poster, REGION, STAR, useDate, useDescribe } from "./ui";
 
 interface Props {
   view: View;
@@ -71,7 +71,8 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
           )}
           {film.synopsis && <p className="leading-[1.5]">{film.synopsis}</p>}
           {film.more && film.more.cast.length + film.more.countries.length > 0 && <MoreInfo key={filmId} info={film.more} />}
-          <div className="grid gap-1.5 pt-1 lg:mt-auto">
+          {/* One strip of tickets, torn between the days. */}
+          <div className="mt-1 bg-(--on-film) py-2.5 font-medium text-(--film) [--hole:var(--film)] lg:mt-auto dark:bg-(--film) dark:text-(--on-film) dark:[--hole:var(--bg)]">
             {view.days.map((d) => (
               <Day key={d} view={view} day={d} filmId={filmId} showings={showings.filter((s) => s.day === d)} onSelect={onSelect} />
             ))}
@@ -87,65 +88,69 @@ interface DayProps extends Pick<Props, "view" | "filmId" | "onSelect"> {
   showings: ShowingView[];
 }
 
-/** One block per day, in the day's colour; one row per cinema; under each time, its version. */
+/** The day in its colour, or after a square of it where that would be hard to read; one row per cinema; under each time, its version. */
 function Day({ view, day, filmId, showings, onSelect }: DayProps) {
   const t = useTranslations();
   const date = useDate();
   const describe = useDescribe();
   if (showings.length === 0) return null;
   const isToday = day === view.days[0];
+  const coloured = view.films[filmId].ink === "dark"; // The strip is then black in light mode.
   // A screening that refuses a pass gets its own row, with its own logos.
   const rowOf = (s: ShowingView) => [s.cinemaId, ...s.passExceptions].join();
   return (
-    <section className="bg-(--on-film) font-medium text-(--film) lg:grid lg:grid-cols-[94px_minmax(0,1fr)] dark:bg-(--film) dark:text-(--on-film)">
-      <h3
-        className="px-3 py-[7px] font-display text-[15px] leading-[1.1] font-extrabold text-dark lg:pt-[9px] lg:pr-0 lg:pl-2.5 lg:text-base lg:leading-[1.1] lg:font-stretch-[78%]"
-        style={{ background: dayColour(day) }}
-      >
-        <span className="lg:hidden">{isToday ? t("today") : date(day, { weekday: "long", day: "numeric" })}</span>
-        <span className="max-lg:hidden">{isToday ? t("today") : date(day, { weekday: "short", day: "numeric" })}</span>
-      </h3>
-      <ul className="px-3">
-        {[...new Set(showings.map(rowOf))].map((row) => {
-          const own = showings.filter((s) => rowOf(s) === row);
-          const cinema = view.cinemas.find((c) => c.id === own[0].cinemaId)!;
-          return (
-            <li
-              key={row}
-              className="grid grid-cols-[126px_minmax(0,1fr)] gap-x-3 border-current/35 pt-2 pb-1.5 not-first:border-t lg:grid-cols-[178px_minmax(0,1fr)] lg:pt-[5px] lg:pb-[3px]"
-            >
-              <div className="flex flex-col gap-[5px] pt-[3px] lg:h-[26px] lg:flex-row lg:items-center lg:gap-[9px] lg:pt-0">
-                <strong
-                  className={`font-display text-[17px] leading-[1.1] font-[850] whitespace-nowrap ${cinema.name.length > 12 ? "font-stretch-[68%]" : "font-stretch-[88%]"}`}
-                >
-                  {cinema.name}
-                </strong>
-                <Passes cinema={cinema} exceptions={own[0].passExceptions} />
-              </div>
-              <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 lg:gap-x-1.5 lg:gap-y-1">
-                {own.map((s) => (
-                  <div key={s.id} className={`text-[13px] leading-4 font-stretch-[90%] ${s.filmIds.length > 1 ? "col-span-full" : ""}`}>
-                    <a href={s.bookingUrl ?? cinema.website} target="_blank" rel="noreferrer" title={s.room ?? undefined} className="block min-h-11">
-                      <span className="sr-only">
-                        {t("booking")} {cinema.name}
-                      </span>
-                      <strong className="block text-2xl leading-[25px] font-[850] font-stretch-[80%]">{clock(s.start)}</strong>
-                      {describe(s)}
-                    </a>
-                    {s.filmIds
-                      .filter((id) => id !== filmId)
-                      .map((id) => (
-                        <button key={id} onClick={() => onSelect(id)} className="block py-1 text-left underline underline-offset-3">
-                          {t("with", { title: view.films[id].title })}
-                        </button>
-                      ))}
-                  </div>
-                ))}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+    <section className="not-first:before:perforation">
+      <div className="px-3.5 lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-x-3 lg:px-4">
+        <h3
+          className={`flex items-center gap-1.5 py-1 font-display text-base leading-[1.1] font-extrabold whitespace-nowrap lg:h-8.5 lg:font-stretch-[74%] ${coloured ? "text-(--day) dark:text-inherit" : ""}`}
+          style={{ "--day": dayColour(day) } as CSSProperties}
+        >
+          <span aria-hidden className={`size-[11px] bg-(--day) ${coloured ? "hidden dark:block" : ""}`} />
+          <span className="lg:hidden">{isToday ? t("today") : date(day, { weekday: "long", day: "numeric" })}</span>
+          <span className="max-lg:hidden">{isToday ? t("today") : date(day, { weekday: "short", day: "numeric" })}</span>
+        </h3>
+        <ul>
+          {[...new Set(showings.map(rowOf))].map((row) => {
+            const own = showings.filter((s) => rowOf(s) === row);
+            const cinema = view.cinemas.find((c) => c.id === own[0].cinemaId)!;
+            return (
+              <li
+                key={row}
+                className="grid grid-cols-[126px_minmax(0,1fr)] gap-x-3 pt-1 pb-1.5 lg:grid-cols-[178px_minmax(0,1fr)] lg:pt-[5px] lg:pb-[3px]"
+              >
+                <div className="flex flex-col gap-[5px] pt-[3px] lg:h-[26px] lg:flex-row lg:items-center lg:gap-[9px] lg:pt-0">
+                  <strong
+                    className={`font-display text-[17px] leading-[1.1] font-[850] whitespace-nowrap ${cinema.name.length > 12 ? "font-stretch-[68%]" : "font-stretch-[88%]"}`}
+                  >
+                    {cinema.name}
+                  </strong>
+                  <Passes cinema={cinema} exceptions={own[0].passExceptions} />
+                </div>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 lg:gap-x-1.5 lg:gap-y-1">
+                  {own.map((s) => (
+                    <div key={s.id} className={`text-[13px] leading-4 font-stretch-[90%] ${s.filmIds.length > 1 ? "col-span-full" : ""}`}>
+                      <a href={s.bookingUrl ?? cinema.website} target="_blank" rel="noreferrer" title={s.room ?? undefined} className="block min-h-11">
+                        <span className="sr-only">
+                          {t("booking")} {cinema.name}
+                        </span>
+                        <strong className="block text-2xl leading-[25px] font-[850] font-stretch-[80%]">{clock(s.start)}</strong>
+                        {describe(s)}
+                      </a>
+                      {s.filmIds
+                        .filter((id) => id !== filmId)
+                        .map((id) => (
+                          <button key={id} onClick={() => onSelect(id)} className="block py-1 text-left underline underline-offset-3">
+                            {t("with", { title: view.films[id].title })}
+                          </button>
+                        ))}
+                    </div>
+                  ))}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </section>
   );
 }

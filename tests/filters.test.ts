@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brusselsClock, clock, highlights, inOrder, lanes, missed, NO_GENRE, noFilters, showsScreening, type Filters } from "../src/filters";
+import { brusselsClock, clock, highlights, inOrder, isOnlyOne, lanes, missed, NO_GENRE, noFilters, showsScreening, type Filters } from "../src/filters";
 import type { CinemaView, ShowingView, View } from "../src/view";
 
 const cinema = (cineville: string, ugc: string) =>
@@ -47,6 +47,16 @@ describe("highlights", () => {
   it("leaves out wide releases, shorts, double bills and films without a poster", () =>
     expect(ids([[at("old", 600, { release: "wide" }), at("short", 700), at("bare", 800), at("old", 900, { filmIds: ["old", "older"] })]])).toEqual([]));
   it("fills the gaps with the next day", () => expect(ids([[at("old", 1200)], [at("older", 600), at("old", 700)]])).toEqual(["old", "older"]));
+});
+
+it("says a screening is the only one, except for a recent film", () => {
+  const known = { old: { year: 1960 }, fresh: { year: 2026 }, undated: { year: null } } as unknown as View["films"];
+  const at = (id: string) => showing({ filmIds: [id], day: "2026-12-29" });
+  const only = (...week: ShowingView[]) => isOnlyOne(week[0], { showings: week, films: known });
+  expect(only(at("old"), at("fresh"))).toBe(true);
+  expect(only(at("old"), at("old"))).toBe(false);
+  expect(only(at("fresh"))).toBe(false);
+  expect(only(at("undated"))).toBe(false);
 });
 
 it("puts favourites first, in the chosen order", () => {

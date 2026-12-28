@@ -50,10 +50,16 @@ export function showsScreening(s: ShowingView, cinema: CinemaView, films: View["
   return f.subtitles.length === 0 || f.subtitles.some((l) => s.subtitles?.includes(l));
 }
 
+/** At least two years old. A more recent film may only look rare because its run is ending. */
+const isOlder = (film: FilmView, day: string) => film.year !== null && film.year <= Number(day.slice(0, 4)) - 2;
+
+/** The only screening of an older film in the whole week. */
+export const isOnlyOne = (s: ShowingView, { showings, films }: Pick<View, "showings" | "films">) =>
+  isOlder(films[s.filmIds[0]], s.day) && showings.filter((x) => x.filmIds.includes(s.filmIds[0])).length === 1;
+
 /**
  * The posters at the top: up to six rare films, one screening each, in time order. Special
- * screenings and films at least two years old come first: a recent film may only look rare
- * because its run is ending. Screenings are given by day, and a later day only fills the gaps.
+ * screenings and older films come first. Screenings are given by day, and a later day only fills the gaps.
  */
 export function highlights(days: ShowingView[][], films: View["films"], count = 6): ShowingView[] {
   const chosen: ShowingView[] = [];
@@ -62,8 +68,7 @@ export function highlights(days: ShowingView[][], films: View["films"], count = 
       const film = films[s.filmIds[0]];
       return s.release === "rare" && s.filmIds.length === 1 && film.poster && (film.runtime ?? 0) >= 30;
     });
-    const year = Number(showings[0]?.day.slice(0, 4));
-    const first = (s: ShowingView) => s.tags.length > 0 || (films[s.filmIds[0]].year ?? year) <= year - 2;
+    const first = (s: ShowingView) => s.tags.length > 0 || isOlder(films[s.filmIds[0]], s.day);
     const picks: ShowingView[] = [];
     for (const s of [...rare.filter(first), ...rare.filter((x) => !first(x))]) {
       const seen = [...chosen, ...picks].some((p) => p.filmIds[0] === s.filmIds[0]);
@@ -97,3 +102,7 @@ export function brusselsClock(time: number): { today: string; minutes: number } 
   const [h, m] = hhmm.split(":").map(Number);
   return { today, minutes: h * 60 + m };
 }
+
+/** One colour per day of the week, from Sunday. */
+const DAY_COLOURS = ["#c6e04b", "#7fd6c2", "#ff6b4a", "#ffc928", "#8fc7ff", "#ff9fcb", "#b9a5ff"];
+export const dayColour = (day: string, after = 0) => DAY_COLOURS[(new Date(day).getUTCDay() + after) % 7];

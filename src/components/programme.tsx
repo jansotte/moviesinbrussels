@@ -1,0 +1,49 @@
+import { useTranslations } from "next-intl";
+import { clock, dayColour } from "@/filters";
+import type { View } from "@/view";
+import { Wordmark } from "./footer";
+import { Ticket, titleOf, useDate } from "./ui";
+
+/** Characters that fill the three columns at a size of 1 px. */
+const ROOM = 520_000;
+
+/** The week's rare screenings on one landscape A4, to fold in four. Only visible in print. */
+export function PrintedProgramme({ view }: { view: View }) {
+  const t = useTranslations();
+  const date = useDate();
+  const rare = view.showings.filter((s) => s.release === "rare");
+  const lines = rare.map((s) => ({ ...s, title: titleOf(s, view.films), cinema: view.cinemas.find((c) => c.id === s.cinemaId)!.name }));
+  // Smaller letters for a busier week, so that nothing is left out.
+  const length = lines.reduce((n, s) => n + s.title.length + s.cinema.length + 25, view.days.length * 120);
+  const fontSize = Math.min(12, Math.sqrt(ROOM / length));
+  const long = (day: string) => date(day, { day: "numeric", month: "long" });
+  return (
+    <div className="hidden h-[209mm] w-[297mm] grid-cols-[1fr_3fr] overflow-hidden bg-white text-dark [print-color-adjust:exact] print:grid">
+      <div className="flex flex-col gap-4 p-5" style={{ background: dayColour(view.days[0]) }}>
+        <Ticket day={view.days[0]} className="w-16 text-dark" plain />
+        <Wordmark className="mt-auto" lines={["Movies in", "Brussels"]} width={358} size={62} />
+        <p className="text-[15px] leading-snug font-semibold">
+          {t("print.period", { from: long(view.days[0]), to: long(view.days.at(-1)!) })}
+        </p>
+      </div>
+      <div className="h-[209mm] columns-3 gap-6 px-4 py-5 leading-[1.25] [column-fill:auto]" style={{ fontSize }}>
+        {view.days.map((d) => (
+          <section key={d} className="mb-[1.2em]">
+            <h2 className="mb-[.3em] break-after-avoid px-[.5em] py-[.25em] font-display text-[1.35em] font-[850] first-letter:uppercase" style={{ background: dayColour(d) }}>
+              {date(d, { weekday: "long", day: "numeric" })}
+            </h2>
+            {lines.every((s) => s.day !== d) && <p>{t("print.none")}</p>}
+            {lines.filter((s) => s.day === d).map((s) => (
+              <p key={s.id} className="flex break-inside-avoid gap-[.6em] py-[.1em]">
+                <strong className="w-[3.1em] shrink-0 font-[850] font-stretch-[85%]">{clock(s.start)}</strong>
+                <span>
+                  <strong>{s.title}</strong>, {s.cinema}
+                </span>
+              </p>
+            ))}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

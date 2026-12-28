@@ -14,6 +14,10 @@
   "partial": "Programme incomplet",
   "noMatch": "Aucune séance correspondante",
   "dayOver": "Plus de séances aujourd’hui",
+  "fin": "FIN",
+  "seeDay": "Voir {day}",
+  "empty": "Aucune séance avec ces filtres",
+  "clearFilters": "Effacer les filtres",
   "with": "Avec {title}",
   "originalTitle": "Titre original : {title}",
   "minutes": "{n} min",
@@ -25,9 +29,15 @@
     "times": "Horaires collectés automatiquement. En cas de doute, le site du cinéma fait foi.",
     "privacy": "Vos filtres et favoris restent dans ce navigateur. Les visites sont comptées sans cookies."
   },
+  "print": {
+    "button": "Imprimer la semaine",
+    "period": "Les séances rares du {from} au {to}",
+    "none": "Rien d’annoncé pour l’instant"
+  },
   "rare": "séance rare",
   "highlights": "Séances rares",
   "tomorrow": "Demain",
+  "onlyOne": "Séance unique",
   "all": "Tous",
   "show": "Voir les séances",
   "genres": {
@@ -62,6 +72,10 @@
     "source": "Source, vérifiée le {date}",
     "favourite": "Favori : {cinema}",
     "moveUp": "Monter {cinema}"
+  },
+  "map": {
+    "canal": "canal",
+    "east": "plus loin, à l’est"
   },
   "version": {
     "short": "Langue",
