@@ -14,7 +14,7 @@
   "partial": "Programma onvolledig",
   "noMatch": "Geen passende voorstellingen",
   "dayOver": "Geen voorstellingen meer vandaag",
-  "with": "Met {titles}",
+  "with": "Met {title}",
   "originalTitle": "Originele titel: {title}",
   "minutes": "{n} min",
   "booking": "Reserveren",

@@ -18,7 +18,7 @@ export function Search({ view, now, onSelect }: { view: View; now: number; onSel
   return (
     <Dropdown
       className="w-11 justify-center"
-      panel="right-0 p-3.5 lg:w-[354px]"
+      panel="right-0 px-4 py-3.5 lg:w-[360px]"
       onOpen={() => input.current?.focus()}
       label={
         <svg role="img" aria-label={t("search")} width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4">
@@ -34,7 +34,7 @@ export function Search({ view, now, onSelect }: { view: View; now: number; onSel
         placeholder={t("search")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="h-11 w-full shrink-0 rounded-none border-b-3 border-ink bg-transparent text-base font-semibold outline-none placeholder:text-mute"
+        className="h-11 w-full shrink-0 rounded-none border-b-3 border-ink bg-transparent text-base font-semibold outline-none placeholder:text-mute [&::-webkit-search-cancel-button]:hidden"
       />
       {words.length > 0 && (
         <div className="mt-2.5 grid content-start gap-0.5 overflow-y-auto max-lg:min-h-0 max-lg:flex-1">

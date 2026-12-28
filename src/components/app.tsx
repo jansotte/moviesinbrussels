@@ -143,7 +143,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
         </a>
       </footer>
       {filmId && view.films[filmId] && (
-        <FilmDialog view={view} filmId={filmId} now={now} onClose={() => setFilmId(null)} />
+        <FilmDialog view={view} filmId={filmId} now={now} onSelect={setFilmId} onClose={() => setFilmId(null)} />
       )}
     </div>
   );

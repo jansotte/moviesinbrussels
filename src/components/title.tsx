@@ -33,6 +33,7 @@ export function Stretched({ text, max, min }: { text: string; max: number; min: 
       const goal = (available * 0.98) / size;
       const stretch = goal < normal ? 60 + (40 * (goal - narrow)) / (normal - narrow) : 100 + (40 * (goal - normal)) / (wide - normal);
       span.style.fontSize = `${size}px`;
+      span.style.fontWeight = goal > narrow ? "" : "700"; // Letters this narrow would clog.
       span.style.fontStretch = `${Math.max(60, Math.min(140, stretch))}%`;
     };
     const observer = new ResizeObserver(([entry]) => fit(entry.contentRect.width));
@@ -45,7 +46,7 @@ export function Stretched({ text, max, min }: { text: string; max: number; min: 
     };
   }, [text, max, min]);
   return (
-    <span ref={ref} className="line-clamp-2 font-display leading-[1.1] font-extrabold" style={{ fontSize: min, fontStretch: "60%" }}>
+    <span ref={ref} className="line-clamp-2 h-fit font-display leading-[1.1] font-[850]" style={{ fontSize: min, fontStretch: "60%" }}>
       {text}
     </span>
   );
@@ -78,6 +79,7 @@ export function Title({ film, text = film.title, height, area, width = Infinity,
     <img
       src={lettering.src}
       alt={text}
+      loading="lazy"
       className={`block max-w-full ${ink}`}
       style={{ width: Math.min(height, Math.sqrt(area / lettering.ratio)) * lettering.ratio, aspectRatio: lettering.ratio }}
     />

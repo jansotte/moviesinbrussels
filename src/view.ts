@@ -19,10 +19,11 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
   const films = Object.fromEntries(
     showings.flatMap((s) => s.films).map((f) => {
       const titles = { fr: f.titleFr, nl: f.titleNl, en: f.titleEn };
-      const readable = /\p{Script=Latin}/u.test(f.title) ? f.title : (f.titleEn ?? f.title);
+      const latin = /\p{Script=Latin}/u.test(f.title);
+      const readable = latin ? f.title : (f.titleEn ?? f.title);
       const title = titles[locale] ?? readable;
       const own = { fr: f.synopsisFr, nl: f.synopsisNl, en: f.synopsisEn }[locale];
-      const lettering = f.lettering?.[locale] ?? f.lettering?.[f.originalLanguage ?? "en"] ?? f.lettering?.en ?? null;
+      const lettering = f.lettering?.[locale] || (latin && f.lettering?.[f.originalLanguage ?? "en"]) || f.lettering?.en || null;
       const colour = f.colour ?? "#3c4247";
       return [
         f.id,

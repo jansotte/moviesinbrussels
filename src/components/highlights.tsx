@@ -29,8 +29,8 @@ export function Highlights(props: { view: View; day: string; showings: ShowingVi
               </span>
             )}
             <span className="flex items-baseline justify-between gap-2 px-3.5 pt-2.5 pb-3">
-              <strong className="text-3xl leading-none font-extrabold font-stretch-[80%]">{clock(s.start)}</strong>
-              <span className="truncate font-semibold font-stretch-[85%]">{cinema}</span>
+              <strong className="text-3xl leading-none font-[850] font-stretch-[80%]">{clock(s.start)}</strong>
+              <span className="truncate text-[15px] font-semibold max-xl:font-stretch-[85%]">{cinema}</span>
             </span>
           </button>
         );

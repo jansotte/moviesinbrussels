@@ -15,6 +15,7 @@ describe("poster colour", () => {
   it("avoids black and white", async () => {
     expect(await posterColour(await draw("#000000"))).toBe("#333333");
     expect(await posterColour(await draw("#ffffff"))).toBe("#d9d9d9");
+    expect(await posterColour(await draw("#0000ff"))).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
 

@@ -28,9 +28,10 @@ export interface MatchedFilm {
   synopsisNl: string | null;
   synopsisEn: string | null;
   posterPath: string | null;
-  colour: string | null;
+  /** Undefined when the images could not be read: the previous look stays. */
+  colour?: string | null;
   genres: number[] | null;
-  lettering: Record<string, Lettering> | null;
+  lettering?: Record<string, Lettering> | null;
   more: FilmInfo | null;
 }
 
@@ -51,7 +52,7 @@ export interface MatchResult {
   /** "<cinema>\n<source key>" -> film id */
   assignments: Map<string, string>;
   warnings: string[];
-  /** Films for which TMDB failed or was not asked: what was known before is better. */
+  /** Films TMDB could not be asked about: a previous match is better. */
   incomplete: Set<string>;
 }
 
@@ -248,8 +249,8 @@ export async function matchFilms(
     const { tmdbId } = film;
     if (!directory || !tmdbId) continue;
     const look = await lookUp(film.title, () => directory.look(tmdbId));
-    if (look) Object.assign(film, look);
-    else result.incomplete.add(film.id);
+    film.colour = look?.colour;
+    film.lettering = look?.lettering;
     if (overrides.some((o) => o.lettering === false && o.tmdbId === tmdbId)) film.lettering = null;
   }
   return result;

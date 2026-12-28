@@ -14,7 +14,7 @@
   "partial": "Programme incomplete",
   "noMatch": "No matching screenings",
   "dayOver": "No more screenings today",
-  "with": "With {titles}",
+  "with": "With {title}",
   "originalTitle": "Original title: {title}",
   "minutes": "{n} min",
   "booking": "Book",

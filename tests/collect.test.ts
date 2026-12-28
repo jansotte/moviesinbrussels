@@ -59,6 +59,23 @@ it("keeps what is known of a film when TMDB fails", async () => {
   const before = await known(working);
   expect(before).toEqual({ filmId: "tmdb:1", posterPath: "/p.jpg", colour: "#c0ffee" });
   expect(await known({ ...working, search: down })).toEqual(before);
-  expect(await known({ ...working, look: down })).toEqual(before);
   expect(await known(null)).toEqual(before);
+  // Without its images, the film still gets the rest.
+  const renamed = { ...working, details: async () => ({ ...details, poster_path: "/new.jpg" }), look: down };
+  expect(await known(renamed)).toEqual({ ...before, posterPath: "/new.jpg" });
+  // A cinema added meanwhile joins the film already matched.
+  await collect(db, {
+    http, directory: null, now: new Date("2026-12-28T10:00:00Z"),
+    connectors: [source("cinematek", async () => [show("1", "2026-12-28T20:00:00Z")])],
+  });
+  expect((await db.select().from(sourceFilm)).map((f) => f.filmId)).toEqual(["tmdb:1", "tmdb:1"]);
+});
+
+it("updates films without TMDB", async () => {
+  const db = await openDb(":memory:");
+  for (const runtime of [undefined, 115]) {
+    const connectors = [source("palace", async () => [{ ...show("1", "2026-12-28T20:00:00Z"), films: [{ key: "f", title: "Film", runtime }] }])];
+    await collect(db, { http, connectors, directory: null, now: new Date("2026-12-28T10:00:00Z") });
+  }
+  expect((await db.select().from(film)).map((f) => f.runtime)).toEqual([115]);
 });

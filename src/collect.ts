@@ -110,15 +110,24 @@ export async function rematch(db: Db, directory: FilmDirectory | null, now = new
   const used = new Set(recent.flatMap((s) => s.keys.map((key) => assignmentKey({ cinemaId: s.cinemaId, key }))));
   const entries = (await db.select().from(sourceFilm)).filter((f) => used.has(assignmentKey(f)));
   const result = await matchFilms(entries, overrides as Override[], directory);
+  const { films, assignments, incomplete } = result;
+  const matched = (f: (typeof entries)[number]) => f.filmId?.startsWith("tmdb:");
+  const newId = (f: (typeof entries)[number]) => assignments.get(assignmentKey(f))!;
+  const previous = new Map(entries.filter(matched).map((f) => [newId(f), f.filmId]));
+  const filmIdOf = (f: (typeof entries)[number]) => {
+    if (!incomplete.has(newId(f))) return newId(f);
+    return matched(f) ? f.filmId : (previous.get(newId(f)) ?? newId(f));
+  };
   const [first, ...others]: BatchItem<"sqlite">[] = [
-    ...[...result.films.values()].map((row) => {
+    ...[...films.values()].map((row) => {
       const insert = db.insert(film).values(row);
-      return result.incomplete.has(row.id) ? insert.onConflictDoNothing() : insert.onConflictDoUpdate({ target: film.id, set: row });
+      const keep = row.tmdbId && incomplete.has(row.id);
+      return keep ? insert.onConflictDoNothing() : insert.onConflictDoUpdate({ target: film.id, set: row });
     }),
-    ...entries.filter((f) => !(f.filmId?.startsWith("tmdb:") && result.incomplete.has(result.assignments.get(assignmentKey(f))!))).map((f) =>
+    ...entries.map((f) =>
       db
         .update(sourceFilm)
-        .set({ filmId: result.assignments.get(assignmentKey(f)) })
+        .set({ filmId: filmIdOf(f) })
         .where(and(eq(sourceFilm.cinemaId, f.cinemaId), eq(sourceFilm.key, f.key))),
     ),
   ];

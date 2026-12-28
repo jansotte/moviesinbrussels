@@ -14,7 +14,7 @@
   "partial": "Programme incomplet",
   "noMatch": "Aucune séance correspondante",
   "dayOver": "Plus de séances aujourd’hui",
-  "with": "Avec {titles}",
+  "with": "Avec {title}",
   "originalTitle": "Titre original : {title}",
   "minutes": "{n} min",
   "booking": "Réserver",

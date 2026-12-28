@@ -26,10 +26,10 @@ export const filmColours = (film: FilmView) =>
 /** 20 x 20. */
 export const STAR = "M10 1.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.1 4.7 18l1.1-6L1.4 7.8l6-.8z";
 
-export function Poster({ src, className, alt = "" }: { src: string | null; className: string; alt?: string }) {
+export function Poster({ src, className }: { src: string | null; className: string }) {
   if (!src) return null;
   // eslint-disable-next-line @next/next/no-img-element -- TMDB already serves the right size
-  return <img src={src} alt={alt} loading="lazy" className={`shrink-0 object-cover ${className}`} />;
+  return <img src={src} alt="" loading="lazy" className={`shrink-0 object-cover ${className}`} />;
 }
 
 /** A button opening a panel; closes on Escape, or when a click or the focus goes elsewhere. */
@@ -53,9 +53,9 @@ export function Dropdown(props: { label: ReactNode; className: string; panel: st
     props.onOpen?.();
     // On a computer, keeps a wide panel inside the window.
     const panel = ref.current!.lastElementChild as HTMLElement;
-    panel.style.translate = "none";
+    panel.style.setProperty("--shift", "0px");
     const { width, right } = panel.getBoundingClientRect();
-    if (width < innerWidth) panel.style.translate = `${Math.min(0, innerWidth - 24 - right)}px`;
+    if (width < innerWidth) panel.style.setProperty("--shift", `${Math.min(0, innerWidth - 24 - right)}px`);
   };
   return (
     <details ref={ref} className="group min-w-0 lg:relative" onToggle={open}>
@@ -64,7 +64,7 @@ export function Dropdown(props: { label: ReactNode; className: string; panel: st
       </summary>
       {/* On a phone, everything under the header, 158 px high in app.tsx. */}
       <div
-        className={`z-30 border-ink bg-bg text-ink max-lg:fixed max-lg:inset-x-0 max-lg:top-[158px] max-lg:bottom-0 max-lg:flex max-lg:flex-col max-lg:border-t-3 lg:absolute lg:top-[47px] lg:max-h-[75vh] lg:overflow-y-auto lg:border-3 ${props.panel}`}
+        className={`z-30 border-ink bg-bg text-ink max-lg:fixed max-lg:inset-x-0 max-lg:top-[158px] max-lg:bottom-0 max-lg:flex max-lg:flex-col max-lg:border-t-3 lg:absolute lg:top-[47px] lg:translate-x-(--shift) lg:max-h-[75vh] lg:overflow-y-auto lg:border-3 ${props.panel}`}
       >
         {props.children}
       </div>

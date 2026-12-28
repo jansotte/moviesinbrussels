@@ -42,7 +42,7 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
         width="lg:w-[600px]"
       >
         <All onClick={() => set({ genres: [] })} />
-        <div className="-ml-[7px] flex flex-wrap gap-x-2 gap-y-2 pt-1 text-[23px] lg:gap-y-2.5 lg:text-[27px]">
+        <div className="-ml-[7px] flex flex-wrap gap-x-[5px] gap-y-2 pt-1 text-[23px] lg:gap-y-2.5 lg:text-[27px]">
           {genres.map((g) => (
             <Word key={g} on={filters.genres.includes(g)} faded={chosen.length > 0} onClick={() => set({ genres: flip(filters.genres, g) })}>
               {genreName(g)}
@@ -67,9 +67,9 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
             );
           })}
         </div>
-        <ul className="lg:columns-2 lg:gap-x-8">
+        <ul className="lg:grid lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-6 lg:gap-x-8">
           {cinemas.map((c) => (
-            <li key={c.id} className="break-inside-avoid border-t-3 border-ink lg:min-h-[70px]">
+            <li key={c.id} className="border-t-3 border-ink lg:min-h-[70px]">
               <CinemaChoice cinema={c} filters={filters} onChange={set} />
             </li>
           ))}
@@ -86,9 +86,9 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
           <Word on={filters.audio.includes("original")} faded={audio !== ""} onClick={() => set({ audio: flip(filters.audio, "original") })}>
             {t("version.original")}
           </Word>
-          <span aria-hidden className="mb-2 h-5 w-px bg-mute lg:mx-1.5 lg:mb-0 lg:h-auto lg:self-stretch" />
+          <span aria-hidden className="mx-1 mb-2 h-5 w-px bg-mute lg:mx-2 lg:mb-0 lg:h-auto lg:self-stretch" />
           <span role="group" aria-label={t("version.dubbedIn")}>
-            <span aria-hidden className="block px-[7px] font-sans text-[13px] leading-[18px] font-normal text-mute">
+            <span aria-hidden className="block px-[7px] font-sans text-[13px] leading-[18px] font-normal font-stretch-100% text-mute">
               {t("version.dubbedIn")}
             </span>
             <span className="flex gap-1.5">
@@ -139,7 +139,7 @@ function Filter({ short, long, width, children }: { short: string; long: string;
       <div className="px-4 py-3.5 max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto">{children}</div>
       <button
         onClick={(e) => (e.currentTarget.closest("details")!.open = false)}
-        className="h-14 shrink-0 bg-accent font-extrabold text-dark focus-visible:-outline-offset-4 focus-visible:outline-dark lg:hidden"
+        className="h-14 shrink-0 bg-accent font-extrabold font-stretch-100% text-dark focus-visible:-outline-offset-4 focus-visible:outline-dark lg:hidden"
       >
         {t("show")}
       </button>
@@ -167,17 +167,22 @@ function Word({ on, faded, onClick, children }: { on: boolean; faded: boolean; o
 function VersionRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div role="group" aria-label={label} className="items-end border-t-3 border-ink py-2.5 lg:flex">
-      <strong className="block w-29 shrink-0 font-sans text-base font-bold font-stretch-100% lg:leading-[38px]">{label}</strong>
-      <div className="-ml-[7px] flex items-end gap-1.5 text-[21px] lg:text-[27px]">{children}</div>
+      <strong className="block w-29 shrink-0 font-sans text-[15px] font-bold font-stretch-100% lg:text-base lg:leading-[38px]">{label}</strong>
+      <div className="-ml-[7px] flex items-end gap-1.5 text-[22px] lg:text-[27px]">{children}</div>
     </div>
   );
 }
 
-/** The name, struck out when excluded; the passes, linked to their source; the place in the timetable. */
+/**
+ * The name, struck out when excluded; the passes, linked to their source; a star that puts the cinema
+ * first in the timetable, its position there, and an arrow to move it up.
+ */
 function CinemaChoice({ cinema, filters, onChange }: { cinema: CinemaView; filters: Filters; onChange: (change: Partial<Filters>) => void }) {
   const t = useTranslations();
   const date = useDate();
   const on = showsCinema(cinema, filters);
+  const { favourites } = filters;
+  const position = favourites.indexOf(cinema.id);
   const conditions = PASSES.flatMap((id) => cinema.passes[id].conditions);
   return (
     <>
@@ -187,10 +192,23 @@ function CinemaChoice({ cinema, filters, onChange }: { cinema: CinemaView; filte
           // Excluded by the pass, not by this button.
           disabled={!on && !filters.hidden.includes(cinema.id)}
           onClick={() => onChange({ hidden: flip(filters.hidden, cinema.id) })}
-          className={`min-h-12 min-w-0 flex-1 pr-4 text-left ${on ? "" : "line-through decoration-3"}`}
+          className={`min-h-12 min-w-0 flex-1 text-left ${on ? "" : "line-through decoration-3"}`}
         >
           <Stretched text={cinema.name} max={30} min={20} />
         </button>
+        <span className="w-6 shrink-0">
+          {position > 0 && (
+            <button
+              aria-label={t("cinemas.moveUp", { cinema: cinema.name })}
+              onClick={() => onChange({ favourites: favourites.with(position, favourites[position - 1]).with(position - 1, cinema.id) })}
+              className="grid h-11 w-full place-items-center"
+            >
+              <svg aria-hidden width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M6 11V1.5M1.5 6L6 1.5 10.5 6" />
+              </svg>
+            </button>
+          )}
+        </span>
         <span className="flex gap-1.5">
           {PASSES.map((id: PassId) => {
             const { status, sourceUrl, checkedOn } = cinema.passes[id];
@@ -202,7 +220,17 @@ function CinemaChoice({ cinema, filters, onChange }: { cinema: CinemaView; filte
             );
           })}
         </span>
-        <Favourite cinema={cinema} favourites={filters.favourites} onChange={(favourites) => onChange({ favourites })} />
+        <button
+          aria-label={t("cinemas.favourite", { cinema: cinema.name })}
+          aria-pressed={position >= 0}
+          onClick={() => onChange({ favourites: flip(favourites, cinema.id) })}
+          className="flex h-11 w-13 items-center justify-end gap-1 font-sans text-[15px] font-stretch-100%"
+        >
+          {position >= 0 && position + 1}
+          <svg aria-hidden width="20" height="20" stroke="currentColor" strokeWidth="1.6" fill={position < 0 ? "none" : "currentColor"}>
+            <path d={STAR} />
+          </svg>
+        </button>
       </div>
       {conditions.length > 0 && (
         <p className="pb-1.5 font-sans text-[13px] leading-[17px] font-normal font-stretch-100% whitespace-normal text-mute first-letter:uppercase">
@@ -210,38 +238,5 @@ function CinemaChoice({ cinema, filters, onChange }: { cinema: CinemaView; filte
         </p>
       )}
     </>
-  );
-}
-
-/** A star that puts the cinema first in the timetable, its position there, and an arrow to move it up. */
-function Favourite(props: { cinema: CinemaView; favourites: string[]; onChange: (favourites: string[]) => void }) {
-  const { cinema, favourites, onChange } = props;
-  const t = useTranslations("cinemas");
-  const position = favourites.indexOf(cinema.id);
-  return (
-    <span className="flex w-20 items-center justify-end font-sans text-[15px] font-stretch-100%">
-      {position > 0 && (
-        <button
-          aria-label={t("moveUp", { cinema: cinema.name })}
-          onClick={() => onChange(favourites.with(position, favourites[position - 1]).with(position - 1, cinema.id))}
-          className="grid h-11 w-7 place-items-center"
-        >
-          <svg aria-hidden width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M6 11V1.5M1.5 6L6 1.5 10.5 6" />
-          </svg>
-        </button>
-      )}
-      <button
-        aria-label={t("favourite", { cinema: cinema.name })}
-        aria-pressed={position >= 0}
-        onClick={() => onChange(flip(favourites, cinema.id))}
-        className="flex h-11 min-w-11 items-center justify-end gap-1"
-      >
-        {position >= 0 && position + 1}
-        <svg aria-hidden width="20" height="20" stroke="currentColor" strokeWidth="1.6" fill={position < 0 ? "none" : "currentColor"}>
-          <path d={STAR} />
-        </svg>
-      </button>
-    </span>
   );
 }

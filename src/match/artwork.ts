@@ -1,6 +1,6 @@
 import sharp from "sharp";
 
-const hex = (rgb: number[]) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+const hex = (rgb: number[]) => `#${rgb.map((v) => Math.round(Math.min(v, 255)).toString(16).padStart(2, "0")).join("")}`;
 const brightness = ([r, g, b]: number[]) => (0.3 * r + 0.59 * g + 0.11 * b) / 255;
 
 /** The poster's most striking colour, as "#rrggbb", never close to black or white. */

@@ -62,7 +62,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
           return (
             <section key={c.id} aria-label={c.name} className="grid grid-cols-[150px_minmax(0,1fr)] border-t-3 border-ink">
               <div className="sticky left-0 z-10 grid content-start gap-1.5 bg-bg py-2.5 pr-2">
-                <h2 className="font-display text-[17px] leading-[1.1] font-extrabold font-stretch-[88%]">
+                <h2 className="font-display text-[17px] leading-[1.1] font-[850] font-stretch-[88%]">
                   <a href={c.website} target="_blank" rel="noreferrer" className="underline-offset-3 hover:underline">
                     {c.name}
                   </a>
@@ -160,7 +160,7 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
                 style={filmColours(film)}
               >
                 <span className="grid w-22 shrink-0 content-start gap-2 py-3 pl-4">
-                  <strong className="text-2xl leading-none font-extrabold font-stretch-[78%]">{clock(s.start)}</strong>
+                  <strong className="text-2xl leading-none font-[850] font-stretch-[78%]">{clock(s.start)}</strong>
                   <Passes cinema={cinema} exceptions={s.passExceptions} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 py-3 pr-3">
