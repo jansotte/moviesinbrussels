@@ -186,7 +186,7 @@ export function List({ view, day, cinemas, showings, now, onSelect, onNextDay }:
           );
         })}
       </ul>
-      {now !== null && showings.length > 0 && <FinCard tomorrow={view.days[1]} onNext={onNextDay} />}
+      {now !== null && showings.length > 0 && <FinCard over={upcoming.length === 0} tomorrow={view.days[1]} onNext={onNextDay} />}
       {notes.length > 0 && (
         <ul className="grid gap-2 border-ink px-4 pt-4 not-first:border-t-3 text-sm text-mute">
           {notes.map((c) => (

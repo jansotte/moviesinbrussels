@@ -63,6 +63,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
   const top = highlights(isToday ? [showings.filter((s) => !missed(s, now)), onDay(view.days[1])] : [showings], view.films);
   // Only the filters are to blame: some of these cinemas do have screenings.
   const empty = showings.length === 0 && (cinemas.length === 0 || cinemas.some((c) => c.days[day].status === "screenings"));
+  const incomplete = cinemas.filter((c) => c.failing || c.days[day].partial || !["screenings", "none"].includes(c.days[day].status));
   const nextDay = () => {
     setDay(view.days[1]);
     scrollTo(0, 0);
@@ -70,6 +71,8 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
   const print = () => {
     flushSync(() => setPrinting(true));
     window.print();
+    // Back to the page at the next click or key: "afterprint" comes too early on iPhones.
+    for (const event of ["pointerdown", "keydown"]) addEventListener(event, () => setPrinting(false), { once: true });
   };
   const shared = { view, day, cinemas, showings, now: isToday ? now : null, onSelect: setFilmId };
 
@@ -133,13 +136,18 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
         </header>
         <main>
           <div className="max-lg:hidden">
-            <Highlights view={view} day={day} showings={top} over={isToday && showings.every((s) => missed(s, now))} onSelect={setFilmId} />
+            <Highlights view={view} day={day} showings={top} over={isToday && showings.length > 0 && showings.every((s) => missed(s, now))} onSelect={setFilmId} />
             {!empty && <Timetable {...shared} />}
           </div>
           <div className="lg:hidden">
             {!empty && <List {...shared} onNextDay={nextDay} />}
           </div>
-          {empty && <Empty onClear={() => changeFilters({ ...noFilters, favourites: filters.favourites })} />}
+          {empty && (
+            <>
+              <Empty onClear={() => changeFilters({ ...noFilters, favourites: filters.favourites })} />
+              <List {...shared} cinemas={incomplete} onNextDay={nextDay} />
+            </>
+          )}
         </main>
         <Footer cinemas={view.cinemas} updated={updated} onPrint={print} />
         {filmId && view.films[filmId] && (

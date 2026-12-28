@@ -19,7 +19,7 @@ export function Highlights(props: { view: View; day: string; showings: ShowingVi
         const label = s.tags.includes("preview") ? t("tag.preview") : isOnlyOne(s, view) && t("onlyOne");
         return (
           <Fragment key={s.id}>
-            {tomorrow && showings[i - 1]?.day !== s.day && <FinStrip over={i > 0 || over} tomorrow={s.day} />}
+            {tomorrow && showings[i - 1]?.day !== s.day && <FinStrip fin={i > 0 || over} over={over} tomorrow={s.day} />}
             <button
               aria-label={[titleOf(s, view.films), label, tomorrow, clock(s.start), cinema].filter(Boolean).join(", ")}
               onClick={() => onSelect(film.id)}
