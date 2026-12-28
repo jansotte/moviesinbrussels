@@ -1,29 +1,36 @@
 import { useTranslations } from "next-intl";
-import { showsCinema, type Filters } from "@/filters";
+import { nextOnMap, showsCinema, type Filters } from "@/filters";
 import type { CinemaView } from "@/view";
 
-/** On a simplified map of 372 x 420, the inner ring road in its middle. Le Stockel is further east. */
+/** 20 x 20, fuller than the list's star, for the number; eleven of them fit on the map without touching. */
+const STAR = "M10 1l3.2 4.6 5.4 1.6-3.4 4.5.1 5.6-5.3-1.8-5.3 1.8.1-5.6-3.4-4.5 5.4-1.6z";
+
+/** On a simplified map, the inner ring road in its middle; the centre is spread out. Le Stockel is further east. */
 export const PLACES: Record<string, [number, number]> = {
-  aventure: [188, 131],
-  cinematek: [245, 199],
+  aventure: [185, 128],
+  cinematek: [252, 204],
   flagey: [338, 389],
-  galeries: [207, 158],
-  nova: [230, 138],
-  palace: [158, 157],
-  ritcs: [138, 110],
+  galeries: [207, 176],
+  nova: [238, 128],
+  palace: [151, 168],
+  ritcs: [136, 108],
   stockel: [344, 250],
-  "ugc-de-brouckere": [187, 98],
-  "ugc-toison-dor": [245, 274],
-  vendome: [283, 266],
+  "ugc-de-brouckere": [190, 75],
+  "ugc-toison-dor": [237, 277],
+  vendome: [287, 262],
 };
 
-/** The cinemas by their number in the list. Hidden from screen readers and the keyboard: the list does the same. */
-export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; onFlip: (id: string) => void; className: string }) {
-  const { cinemas, filters, onFlip, className } = props;
+/** The map starts 36 below 0 and is 380 high. */
+const TOP = 36;
+const HEIGHT = 380;
+
+/** The cinemas by their number in the list, favourites as stars. Hidden from screen readers and the keyboard: the list does the same. */
+export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; onChange: (change: Partial<Filters>) => void; className: string }) {
+  const { cinemas, filters, onChange, className } = props;
   const t = useTranslations("map");
   return (
     <div aria-hidden className={`relative bg-panel font-sans font-semibold font-stretch-100% ${className}`}>
-      <svg viewBox="0 0 372 420" fill="none" className="block w-full text-sm text-mute">
+      <svg viewBox={`0 ${TOP} 372 ${HEIGHT}`} fill="none" className="block w-full text-sm text-mute">
         <path
           d="M65 296L80 198 87 120 148 48 236 53 285 66 312 120 315 173 289 234 262 258 224 286 129 324z"
           className="fill-[light-dark(#fff,#3a3633)]"
@@ -38,17 +45,24 @@ export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; onFl
       {cinemas.map((c, i) => {
         const [x, y] = PLACES[c.id];
         const on = showsCinema(c, filters);
+        const favourite = filters.favourites.includes(c.id);
         return (
           <button
             key={c.id}
             tabIndex={-1}
             title={c.name}
             disabled={!on && !filters.hidden.includes(c.id)}
-            onClick={() => onFlip(c.id)}
-            className={`absolute grid size-7 -translate-1/2 place-items-center rounded-full border-[2.5px] border-ink text-sm font-extrabold ${on ? "bg-accent text-dark" : "bg-bg"}`}
-            style={{ left: `${(x / 372) * 100}%`, top: `${(y / 420) * 100}%` }}
+            onClick={() => onChange(nextOnMap(filters, c.id))}
+            className={`absolute grid size-7 -translate-1/2 place-items-center text-[13px] font-extrabold ${on ? "text-dark" : ""}`}
+            style={{ left: `${(x / 372) * 100}%`, top: `${((y - TOP) / HEIGHT) * 100}%` }}
           >
-            {i + 1}
+            <svg
+              viewBox="0 0 20 20"
+              className={`absolute overflow-visible stroke-ink ${on ? "fill-accent" : "fill-bg"} ${favourite ? "-inset-[5px]" : "inset-px"}`}
+            >
+              {favourite ? <path d={STAR} strokeWidth="1.2" /> : <circle cx="10" cy="10" r="9" strokeWidth="1.8" />}
+            </svg>
+            <span className="relative">{i + 1}</span>
           </button>
         );
       })}

@@ -16,7 +16,7 @@ export default function Loading() {
       </div>
       <div className="mt-28 px-4 lg:mt-16 lg:px-6">
         {cinemas.map((c, i) => (
-          <div key={c.id} className="relative h-21 border-t-3 border-ink">
+          <div key={c.id} className="dotted-top relative h-21">
             {TICKETS.map(([start, length]) => (
               <div
                 key={start}

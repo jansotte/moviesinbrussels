@@ -60,6 +60,11 @@
     radial-gradient(circle at 100% 50%, var(--hole) 7px, transparent 7.5px),
     radial-gradient(circle, var(--hole) 2.5px, transparent 3px) center / 11px 100% repeat-x content-box;
 }
+/* A row of dots above, where the page would tear. */
+@utility dotted-top {
+  padding-top: 12px;
+  background: radial-gradient(circle, var(--ink) 2.5px, transparent 3px) center 3px / 11px 6px repeat-x;
+}
 /* A notch on each side. */
 @utility ticket {
   mask:

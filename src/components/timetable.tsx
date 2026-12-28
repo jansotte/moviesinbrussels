@@ -60,7 +60,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
           const lane = lanes(own.map((s) => ({ start: s.start, end: s.blockEnd })));
           const { status, partial } = c.days[day];
           return (
-            <section key={c.id} aria-label={c.name} className="grid grid-cols-[176px_minmax(0,1fr)] border-t-3 border-ink">
+            <section key={c.id} aria-label={c.name} className="dotted-top grid grid-cols-[176px_minmax(0,1fr)]">
               <div className="sticky left-0 z-10 grid content-start gap-1.5 bg-bg py-2.5 pr-2">
                 <h2 className="flex items-center gap-2.5 font-display text-[17px] leading-[1.1] font-[850] font-stretch-[88%]">
                   <Mark cinemaId={c.id} className="size-7" />
@@ -77,7 +77,6 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
                 )}
               </div>
               <div className="relative" style={{ minHeight: (Math.max(-1, ...lane) + 1) * LANE + 10 }}>
-                {nowVisible && <span aria-hidden className="absolute inset-y-0 left-0 bg-panel" style={{ width: x(now) }} />}
                 {own.length === 0 && (
                   <p className="relative p-3 text-[15px] text-mute">{status === "screenings" ? t("noMatch") : t(`status.${status}`)}</p>
                 )}
@@ -174,6 +173,7 @@ export function List({ view, day, cinemas, showings, now, onSelect, onNextDay }:
                     on={rare ? "film" : "page"}
                   />
                   <span className="text-sm leading-[19px] font-medium">
+                    <Mark cinemaId={cinema.id} className="mr-1.5 inline size-4.5 align-[-4px]" />
                     {cinema.name}
                     {rare ? <br /> : ", "}
                     {describe(s)}

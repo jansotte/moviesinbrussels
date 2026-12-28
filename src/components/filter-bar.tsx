@@ -36,7 +36,7 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
   const choices = filters.audio.length + filters.subtitles.length;
 
   return (
-    <div className="grid grid-cols-3 gap-2.5 font-display text-[17px] font-bold font-stretch-[85%] whitespace-nowrap lg:flex lg:items-center">
+    <div className="grid grid-cols-3 gap-2.5 font-display text-[17px] font-bold font-stretch-[78%] whitespace-nowrap lg:flex lg:items-center lg:font-stretch-[85%]">
       <Filter
         short={chosen.length > 1 ? manyGenres : (chosen[0] ?? t("genres.short"))}
         long={chosen.length > 2 ? manyGenres : chosen.join(", ") || t("genres.all")}
@@ -52,8 +52,8 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
         </div>
       </Filter>
       <span className="max-lg:hidden">{t("cinemas.in")}</span>
-      <Filter short={shown < cinemas.length ? cinemaCount : t("cinemas.short")} long={cinemaCount} width="lg:w-[860px] xl:w-[1200px]">
-        <div className="flex items-center gap-5 pb-1.5 lg:gap-6">
+      <Filter short={shown < cinemas.length ? cinemaCount : t("cinemas.short")} long={cinemaCount} width="lg:w-[980px]">
+        <div className="flex items-center gap-5 lg:gap-6">
           <All onClick={() => set({ hidden: [], passes: [] })} />
           {PASSES.map((id) => {
             const on = filters.passes.includes(id);
@@ -62,16 +62,16 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
                 <PassImage
                   pass={id}
                   label={t("cinemas.accepts", { pass: PASS_NAME[id] })}
-                  className={`h-[30px] ${on ? "" : "opacity-40 grayscale dark:opacity-50"}`}
+                  className={`h-[26px] ${on ? "" : "opacity-40 grayscale dark:opacity-50"}`}
                 />
               </button>
             );
           })}
         </div>
-        <div className="gap-7 xl:flex xl:items-start">
-          <ul className="min-w-0 flex-1 lg:grid lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-6 lg:gap-x-8">
+        <div className="gap-6 lg:flex lg:items-start">
+          <ul className="min-w-0 flex-1 lg:grid lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-[repeat(6,auto)] lg:gap-x-7">
             {cinemas.map((c, i) => (
-              <li key={c.id} className="border-t-3 border-ink lg:min-h-[70px]">
+              <li key={c.id} className="border-t-2 border-ink">
                 <CinemaChoice number={i + 1} cinema={c} filters={filters} onChange={set} />
               </li>
             ))}
@@ -79,8 +79,8 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
           <CinemaMap
             cinemas={cinemas}
             filters={filters}
-            onFlip={(id) => set({ hidden: flip(filters.hidden, id) })}
-            className="mt-4 max-w-[372px] xl:order-first xl:mt-0 xl:w-[320px]"
+            onChange={set}
+            className="order-first w-[272px] max-lg:hidden"
           />
         </div>
       </Filter>
@@ -197,7 +197,7 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
   return (
     <>
       <div className={`flex items-center ${on ? "" : "text-mute"}`}>
-        <span aria-hidden className="w-6 shrink-0 font-sans text-[15px] font-stretch-100%">
+        <span aria-hidden className="w-6 shrink-0 font-sans text-[15px] font-stretch-100% max-lg:hidden">
           {number}
         </span>
         <button
@@ -205,16 +205,16 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
           // Excluded by the pass, not by this button.
           disabled={!on && !filters.hidden.includes(cinema.id)}
           onClick={() => onChange({ hidden: flip(filters.hidden, cinema.id) })}
-          className={`min-h-12 min-w-0 flex-1 text-left ${on ? "" : "line-through decoration-3"}`}
+          className={`min-h-11 min-w-0 flex-1 lg:min-h-10 text-left ${on ? "" : "line-through decoration-2"}`}
         >
-          <Stretched text={cinema.name} max={30} min={20} />
+          <Stretched text={cinema.name} max={22} min={17} />
         </button>
         <span className="w-6 shrink-0">
           {position > 0 && (
             <button
               aria-label={t("cinemas.moveUp", { cinema: cinema.name })}
               onClick={() => onChange({ favourites: favourites.with(position, favourites[position - 1]).with(position - 1, cinema.id) })}
-              className="grid h-11 w-full place-items-center"
+              className="grid h-11 w-full place-items-center lg:h-10"
             >
               <svg aria-hidden width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M6 11V1.5M1.5 6L6 1.5 10.5 6" />
@@ -237,7 +237,7 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
           aria-label={t("cinemas.favourite", { cinema: cinema.name })}
           aria-pressed={position >= 0}
           onClick={() => onChange({ favourites: flip(favourites, cinema.id) })}
-          className="flex h-11 w-13 items-center justify-end gap-1 font-sans text-[15px] font-stretch-100%"
+          className="flex h-11 w-12 items-center justify-end lg:h-10 gap-1 font-sans text-[15px] font-stretch-100%"
         >
           {position >= 0 && position + 1}
           <svg aria-hidden width="20" height="20" stroke="currentColor" strokeWidth="1.6" fill={position < 0 ? "none" : "currentColor"}>
@@ -246,7 +246,7 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
         </button>
       </div>
       {conditions.length > 0 && (
-        <p className="pb-1.5 font-sans text-[13px] leading-[17px] font-normal font-stretch-100% whitespace-normal text-mute first-letter:uppercase">
+        <p className="-mt-1 pb-1.5 lg:pl-6 font-sans text-[13px] leading-4 font-normal font-stretch-100% whitespace-normal text-mute first-letter:uppercase">
           {conditions.map((c) => t(`passConditions.${c}` as "passConditions.onSiteOnly")).join(", ")}
         </p>
       )}

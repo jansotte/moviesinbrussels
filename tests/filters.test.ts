@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brusselsClock, clock, highlights, inOrder, isOnlyOne, lanes, missed, NO_GENRE, noFilters, showsScreening, type Filters } from "../src/filters";
+import { brusselsClock, clock, highlights, inOrder, isOnlyOne, lanes, missed, nextOnMap, NO_GENRE, noFilters, printed, showsScreening, type Filters } from "../src/filters";
 import type { CinemaView, ShowingView, View } from "../src/view";
 
 const cinema = (cineville: string, ugc: string) =>
@@ -11,6 +11,11 @@ const shows = (f: Partial<Filters>, s = showing(), c = cinema("accepted", "not_a
   showsScreening(s, c, films, { ...noFilters, ...f });
 
 describe("filters", () => {
+  it("goes from shown to excluded to favourite and back on the map", () => {
+    const steps = [noFilters];
+    for (let i = 0; i < 3; i++) steps.push({ ...noFilters, ...nextOnMap(steps[i], "c") });
+    expect(steps.map((f) => [f.hidden, f.favourites])).toEqual([[[], []], [["c"], []], [[], ["c"]], [[], []]]);
+  });
   it("hides excluded cinemas", () => expect(shows({ hidden: ["c"] })).toBe(false));
   it("keeps cinemas accepting any chosen pass", () => {
     expect(shows({ passes: ["cineville", "ugc_unlimited"] })).toBe(true);
@@ -57,6 +62,17 @@ it("says a screening is the only one, except for a recent film", () => {
   expect(only(at("old"), at("old"))).toBe(false);
   expect(only(at("fresh"))).toBe(false);
   expect(only(at("undated"))).toBe(false);
+});
+
+it("prints rare films with a poster and a text, the only screenings first, on different days", () => {
+  const film = (year: number, more = {}) => ({ year, runtime: 90, poster: "p", synopsis: "s", ...more });
+  const known = { a: film(1960), b: film(1961), c: film(1962), fresh: film(2026), bare: film(1950, { poster: null }) } as unknown as View["films"];
+  const at = (id: string, day: string, more = {}) => showing({ filmIds: [id], day, start: 600, ...more });
+  const showings = [at("fresh", "2026-12-29"), at("a", "2026-12-29"), at("b", "2026-12-29"), at("bare", "2026-12-30"), at("c", "2026-12-31"), at("c", "2026-12-31", { release: "wide" })];
+  const ids = (count?: number) => printed({ showings, films: known }, count).map((s) => s.filmIds[0]);
+  expect(ids(1)).toEqual(["a"]);
+  expect(ids()).toEqual(["a", "b", "fresh", "c"]);
+  expect(printed({ showings: [at("a", "2026-12-29"), at("b", "2026-12-29"), at("c", "2026-12-31")], films: known }, 2).map((s) => s.filmIds[0])).toEqual(["a", "c"]);
 });
 
 it("puts favourites first, in the chosen order", () => {

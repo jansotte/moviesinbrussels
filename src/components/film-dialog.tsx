@@ -3,6 +3,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { clock, dayColour, missed } from "@/filters";
 import type { FilmInfo } from "@/db/schema";
 import type { ShowingView, View } from "@/view";
+import { Mark } from "./mark";
 import { Title } from "./title";
 import { filmColours, Passes, Poster, REGION, STAR, useDate, useDescribe } from "./ui";
 
@@ -116,12 +117,13 @@ function Day({ view, day, filmId, showings, onSelect }: DayProps) {
             return (
               <li
                 key={row}
-                className="grid grid-cols-[126px_minmax(0,1fr)] gap-x-3 pt-1 pb-1.5 lg:grid-cols-[178px_minmax(0,1fr)] lg:pt-[5px] lg:pb-[3px]"
+                className="grid grid-cols-[142px_minmax(0,1fr)] gap-x-3 pt-1 pb-1.5 lg:grid-cols-[206px_minmax(0,1fr)] lg:pt-[5px] lg:pb-[3px]"
               >
                 <div className="flex flex-col gap-[5px] pt-[3px] lg:h-[26px] lg:flex-row lg:items-center lg:gap-[9px] lg:pt-0">
                   <strong
-                    className={`font-display text-[17px] leading-[1.1] font-[850] whitespace-nowrap ${cinema.name.length > 12 ? "font-stretch-[68%]" : "font-stretch-[88%]"}`}
+                    className={`flex items-center gap-[7px] font-display text-[17px] leading-[1.1] font-[850] whitespace-nowrap ${cinema.name.length > 12 ? "font-stretch-[68%]" : "font-stretch-[88%]"}`}
                   >
+                    <Mark cinemaId={cinema.id} className="size-5" />
                     {cinema.name}
                   </strong>
                   <Passes cinema={cinema} exceptions={own[0].passExceptions} />

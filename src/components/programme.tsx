@@ -1,12 +1,28 @@
 import { useTranslations } from "next-intl";
 import { useLayoutEffect, useRef } from "react";
-import { clock, dayColour } from "@/filters";
+import { clock, dayColour, missed, printed } from "@/filters";
 import type { View } from "@/view";
 import { Wordmark } from "./footer";
-import { Ticket, titleOf, useDate } from "./ui";
+import { Mark } from "./mark";
+import { filmColours, Ticket, titleOf, useDate } from "./ui";
 
-/** The week's rare screenings on one landscape A4, to fold in four. Only visible in print, but laid out before, to be measured. */
-export function PrintedProgramme({ view }: { view: View }) {
+/**
+ * The week's rare screenings on a landscape A4, with four films on the back, to fold in four.
+ * Only visible in print, but laid out before, to be measured.
+ */
+export function PrintedProgramme({ view, now }: { view: View; now: number }) {
+  return (
+    <div
+      data-print
+      className="invisible fixed top-0 right-full w-[297mm] bg-white text-dark [print-color-adjust:exact] *:h-[209mm] *:overflow-hidden print:visible print:static"
+    >
+      <Front view={view} />
+      <Back view={view} now={now} />
+    </div>
+  );
+}
+
+function Front({ view }: { view: View }) {
   const t = useTranslations();
   const date = useDate();
   const rare = view.showings.filter((s) => s.release === "rare");
@@ -22,7 +38,7 @@ export function PrintedProgramme({ view }: { view: View }) {
   });
   const long = (day: string) => date(day, { day: "numeric", month: "long" });
   return (
-    <div className="invisible fixed top-0 right-full grid h-[209mm] w-[297mm] grid-cols-[1fr_3fr] overflow-hidden bg-white text-dark [print-color-adjust:exact] print:visible print:static">
+    <div className="grid grid-cols-[1fr_3fr]">
       <div className="flex flex-col gap-4 p-5" style={{ background: dayColour(view.days[0]) }}>
         <Ticket day={view.days[0]} className="w-16 text-dark" plain />
         <Wordmark className="mt-auto" lines={["Movies in", "Brussels"]} width={358} size={62} />
@@ -30,7 +46,7 @@ export function PrintedProgramme({ view }: { view: View }) {
           {t("print.period", { from: long(view.days[0]), to: long(view.days.at(-1)!) })}
         </p>
       </div>
-      <div ref={columns} className="h-[209mm] columns-3 gap-6 px-4 py-5 leading-[1.25] [column-fill:auto]">
+      <div ref={columns} className="h-[209mm] columns-3 gap-6 px-3 py-5 leading-[1.25] [column-fill:auto]">
         {view.days.map((d) => (
           <section key={d} className="mb-[1.2em]">
             <h2 className="mb-[.3em] break-after-avoid px-[.5em] py-[.25em] font-display text-[1.35em] font-[850] first-letter:uppercase" style={{ background: dayColour(d) }}>
@@ -48,6 +64,49 @@ export function PrintedProgramme({ view }: { view: View }) {
           </section>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** A film on each panel; posters and texts alternate, and no fold crosses a poster. */
+function Back({ view, now }: { view: View; now: number }) {
+  const t = useTranslations();
+  const date = useDate();
+  const coming = view.showings.filter((s) => s.day !== view.days[0] || !missed(s, now));
+  const chosen = printed({ showings: coming, films: view.films });
+  if (chosen.length === 0) return null;
+  return (
+    <div className="grid break-before-page grid-cols-4">
+      {chosen.map((s) => {
+        const film = view.films[s.filmIds[0]];
+        const cinema = view.cinemas.find((c) => c.id === s.cinemaId)!;
+        const details = [film.directors.join(", "), film.year, film.runtime && t("minutes", { n: film.runtime })];
+        return (
+          <div key={s.id} className="flex min-h-0 min-w-0 flex-col bg-(--film) text-(--on-film) even:flex-col-reverse" style={filmColours(film)}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- TMDB already serves the right size */}
+            <img src={film.poster!.replace("w500", "w780")} alt="" className="h-[53%] w-full object-cover" />
+            <div className="flex h-[47%] flex-col items-start px-4.5 py-5 text-[13px]">
+              <strong className="px-2.5 py-1.5 font-display text-[15px] leading-none font-extrabold text-dark first-letter:uppercase" style={{ background: dayColour(s.day) }}>
+                {date(s.day, { weekday: "long", day: "numeric" })}
+              </strong>
+              <strong
+                className={`mt-3.5 line-clamp-3 font-display leading-[1.02] font-[850] font-stretch-[88%] wrap-break-word ${film.title.length < 12 ? "text-[40px]" : "text-[30px]"}`}
+              >
+                {film.title}
+              </strong>
+              <p className="mt-2 line-clamp-2 leading-4 font-semibold">{details.filter(Boolean).join(", ")}</p>
+              <p className="mt-3 line-clamp-6 leading-[1.42]">{film.synopsis}</p>
+              <p className="mt-auto flex w-full items-center justify-between gap-2">
+                <strong className="text-[34px] leading-none font-[850] font-stretch-[80%]">{clock(s.start)}</strong>
+                <strong className="flex items-center gap-2 font-display text-[17px] leading-[1.1] font-[850] font-stretch-[80%]">
+                  <Mark cinemaId={cinema.id} className="size-6.5" />
+                  {cinema.name}
+                </strong>
+              </p>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

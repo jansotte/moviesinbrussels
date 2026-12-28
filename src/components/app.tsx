@@ -68,8 +68,9 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
     setDay(view.days[1]);
     scrollTo(0, 0);
   };
-  const print = () => {
+  const print = async () => {
     flushSync(() => setPrinting(true));
+    await Promise.allSettled([...document.querySelectorAll<HTMLImageElement>("[data-print] img")].map((img) => img.decode()));
     window.print();
     // Back to the page at the next click or key: "afterprint" comes too early on iPhones.
     for (const event of ["pointerdown", "keydown"]) addEventListener(event, () => setPrinting(false), { once: true });
@@ -78,7 +79,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
 
   return (
     <>
-      {printing && <PrintedProgramme view={view} />}
+      {printing && <PrintedProgramme view={view} now={now} />}
       <div className={`flex min-h-dvh flex-col ${printing ? "print:hidden" : ""}`} style={{ "--accent": dayColour(day) } as CSSProperties}>
         <TabIcon day={day} />
         {/* Title artwork in one ink; the last line sharpens soft shadows. */}

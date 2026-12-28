@@ -26,6 +26,14 @@ export const noFilters: Filters = { genres: [], hidden: [], favourites: [], pass
 
 export const accepts = (c: CinemaView, pass: PassId) => c.passes[pass].status === "accepted";
 
+/** A click on the map: shown, then excluded, then favourite, then shown again. */
+export function nextOnMap({ hidden, favourites }: Filters, id: string): Pick<Filters, "hidden" | "favourites"> {
+  const without = (list: string[]) => list.filter((x) => x !== id);
+  if (hidden.includes(id)) return { hidden: without(hidden), favourites: favourites.includes(id) ? favourites : [...favourites, id] };
+  if (favourites.includes(id)) return { hidden, favourites: without(favourites) };
+  return { hidden: [...hidden, id], favourites };
+}
+
 /** Favourites first, the others in their usual order. */
 export function inOrder<T extends { id: string }>(cinemas: T[], favourites: string[]): T[] {
   const rank = ({ id }: T) => (favourites.includes(id) ? favourites.indexOf(id) : favourites.length);
@@ -77,6 +85,22 @@ export function highlights(days: ShowingView[][], films: View["films"], count = 
     chosen.push(...picks.sort((a, b) => a.start - b.start));
   }
   return chosen;
+}
+
+/** The films on the back of the printed programme: rare, the only screenings first, on as many different days as possible. */
+export function printed({ showings, films }: Pick<View, "showings" | "films">, count = 4): ShowingView[] {
+  const chosen: ShowingView[] = [];
+  const cost = (s: ShowingView) => (isOnlyOne(s, { showings, films }) ? 0 : count) + chosen.filter((c) => c.day === s.day).length;
+  let left = showings.filter((s) => {
+    const film = films[s.filmIds[0]];
+    return s.release === "rare" && s.filmIds.length === 1 && film.poster && film.synopsis && (film.runtime ?? 0) >= 30;
+  });
+  while (left.length > 0 && chosen.length < count) {
+    const best = left.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+    chosen.push(best);
+    left = left.filter((s) => s.filmIds[0] !== best.filmIds[0]);
+  }
+  return chosen.sort((a, b) => a.day.localeCompare(b.day) || a.start - b.start);
 }
 
 /** Whether it is too late to go: the first 15 minutes are commercials. */
