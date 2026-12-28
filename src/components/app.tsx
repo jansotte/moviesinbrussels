@@ -114,14 +114,14 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
             ))}
           </nav>
           <div className="flex flex-wrap items-center px-4 max-lg:pb-3 lg:gap-x-6 lg:px-6 lg:pt-2 lg:pb-3">
-            <h1 className="flex items-center gap-2 font-display text-[19px] font-black font-stretch-[75%] whitespace-nowrap lg:gap-2.5 lg:text-[21px]">
+            <h1 className="flex items-center gap-2 font-display text-[19px] font-black font-stretch-[75%] whitespace-nowrap max-[359px]:text-[17px] lg:gap-2.5 lg:text-[21px]">
               <Ticket day={day} className="w-6 max-[379px]:hidden lg:w-8.5" />
               {t("title")}
             </h1>
             <div className="order-last w-full lg:order-none lg:w-auto">
               <FilterBar cinemas={view.cinemas} filters={filters} onChange={changeFilters} />
             </div>
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex items-center gap-3 max-[359px]:gap-0">
               <p className="text-[13px] text-mute max-xl:hidden">{updated}</p>
               <Search view={view} now={now} onSelect={setFilmId} />
               <nav aria-label={t("language")} className="flex text-[15px] font-medium">
@@ -131,7 +131,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
                     href={`/${l}`}
                     hrefLang={l}
                     aria-current={l === locale ? "true" : undefined}
-                    className="px-1.5 py-3 underline-offset-3 hover:underline aria-[current]:font-extrabold"
+                    className="px-1.5 py-3 max-[359px]:px-1 underline-offset-3 hover:underline aria-[current]:font-extrabold"
                   >
                     {l.toUpperCase()}
                   </a>

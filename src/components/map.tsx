@@ -39,7 +39,7 @@ export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; onCh
         <path d="M318 278h34M343 270l10 8-10 8" stroke="var(--ink)" strokeWidth="2.5" />
         <g fill="currentColor">
           <text x="12" y="196">{t("canal")}</text>
-          <text x="362" y="304" textAnchor="end">{t("east")}</text>
+          <text x="362" y="317" textAnchor="end">{t("east")}</text>
         </g>
       </svg>
       {cinemas.map((c, i) => {

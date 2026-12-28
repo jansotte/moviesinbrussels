@@ -4,6 +4,7 @@ import type { PassId } from "@/cinemas";
 import { AUDIO, GENRES, NO_GENRE, noFilters, PASSES, showsCinema, SUBTITLES, type Filters } from "@/filters";
 import type { CinemaView } from "@/view";
 import { CinemaMap } from "./map";
+import { Mark } from "./mark";
 import { Stretched } from "./title";
 import { Dropdown, PASS_NAME, PassImage, PassLogo, STAR, useDate } from "./ui";
 
@@ -200,6 +201,7 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
         <span aria-hidden className="w-6 shrink-0 font-sans text-[15px] font-stretch-100% max-lg:hidden">
           {number}
         </span>
+        <Mark cinemaId={cinema.id} className="mr-2 size-5.5" />
         <button
           aria-pressed={on}
           // Excluded by the pass, not by this button.
