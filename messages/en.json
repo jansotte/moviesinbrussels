@@ -90,12 +90,11 @@
       "nl": "Dutch",
       "en": "English"
     },
-    "unknownHidden": "Screenings with no stated version are then hidden.",
+    "unstatedHidden": "Choosing subtitles hides the screenings that do not state any.",
     "original": "OV",
     "fr": "dubbed FR",
     "nl": "dubbed NL",
     "silent": "No dialogue",
-    "unknown": "Version not stated",
     "st": "subs {languages}",
     "none": "no subtitles"
   },

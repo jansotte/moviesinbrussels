@@ -9,7 +9,7 @@ import { dayStatus, type DayStatus } from "./domain/programme";
 import { addDays, dayRange, minutesInto, today, type Day } from "./domain/time";
 
 export type Film = typeof film.$inferSelect;
-export type Audio = "original" | "fr" | "nl" | "silent" | "unknown";
+export type Audio = "original" | "fr" | "nl" | "silent";
 
 export interface Showing {
   id: string;
@@ -42,13 +42,11 @@ const DEFAULT_RUNTIME = 100;
 const covered = new Set(connectors.map((c) => c.cinemaId));
 
 /**
- * Cinemas write "VF" on French films too, although that is their original version. "fr" and "nl"
- * therefore mean dubbed here, and a film whose original language we do not know stays "unknown".
+ * Cinemas write "VF" on French films too, although that is their original version: "fr" and "nl"
+ * therefore mean dubbed here. A cinema that states no version nearly always shows the original.
  */
 export function resolveAudio(audio: string, { originalLanguage }: Pick<Film, "originalLanguage">): Audio {
-  if (audio !== "fr" && audio !== "nl") return audio as Audio;
-  if (!originalLanguage) return "unknown";
-  return audio === originalLanguage ? "original" : audio;
+  return audio === "unknown" || audio === originalLanguage ? "original" : (audio as Audio);
 }
 
 /** Everything the interface needs for the whole window, classified before any filter applies. */

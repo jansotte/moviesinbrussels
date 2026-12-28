@@ -90,12 +90,11 @@
       "nl": "Nederlands",
       "en": "Engels"
     },
-    "unknownHidden": "Voorstellingen zonder vermelde versie worden dan verborgen.",
+    "unstatedHidden": "Kiezen voor ondertitels verbergt de voorstellingen waar ze niet vermeld zijn.",
     "original": "OV",
     "fr": "gedubd FR",
     "nl": "gedubd NL",
     "silent": "Zonder dialoog",
-    "unknown": "Versie niet vermeld",
     "st": "ond. {languages}",
     "none": "geen ondertitels"
   },

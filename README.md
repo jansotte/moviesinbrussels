@@ -29,7 +29,7 @@ Pages never contact the cinemas: run `pnpm collect` again for fresh screenings. 
 |---|---|
 | UGC Toison d'Or, UGC De Brouckère | ugc.be, showtimes by day |
 | Palace | cinema-palace.be, JSON containing HTML |
-| Flagey | its Ticketmatic shop; gives no version |
+| Flagey | its Ticketmatic shop; gives no version, so shown as original |
 | CINEMATEK, Galeries, Nova, RITCS, Le Stockel | their websites |
 | Vendôme | its website, over HTTP because its certificate has expired |
 | Aventure | **Cinebel, an aggregator**, because Aventure's robots.txt excludes its programme. Cinebel allows personal use only: replace it before any public release. |

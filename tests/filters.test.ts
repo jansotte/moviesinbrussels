@@ -29,10 +29,10 @@ describe("filters", () => {
     expect(shows({ genres: [NO_GENRE] })).toBe(false);
     expect(shows({ genres: [NO_GENRE] }, showing({ filmIds: ["short"] }))).toBe(true);
   });
-  it("filters by version, and does not guess an unknown one", () => {
+  it("filters by version, and does not guess unstated subtitles", () => {
     expect(shows({ audio: ["original"], subtitles: ["nl"] })).toBe(true);
     expect(shows({ subtitles: ["en"] })).toBe(false);
-    expect(shows({ audio: ["original"] }, showing({ audio: "unknown", subtitles: null }))).toBe(false);
+    expect(shows({ subtitles: ["nl"] }, showing({ subtitles: null }))).toBe(false);
     expect(shows({ audio: ["fr"] }, showing({ audio: "silent" }))).toBe(true);
   });
 });

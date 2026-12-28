@@ -123,7 +123,7 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
           ))}
         </VersionRow>
         <p className="border-t-3 border-ink pt-2 font-sans text-[13px] font-normal font-stretch-100% whitespace-normal text-mute">
-          {t("version.unknownHidden")}
+          {t("version.unstatedHidden")}
         </p>
       </Filter>
     </div>

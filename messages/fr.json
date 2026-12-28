@@ -90,12 +90,11 @@
       "nl": "Néerlandais",
       "en": "Anglais"
     },
-    "unknownHidden": "Les séances dont la version n’est pas indiquée sont alors masquées.",
+    "unstatedHidden": "Choisir des sous-titres masque les séances où ils ne sont pas indiqués.",
     "original": "VO",
     "fr": "doublé FR",
     "nl": "doublé NL",
     "silent": "Sans dialogue",
-    "unknown": "Version non indiquée",
     "st": "st {languages}",
     "none": "sans sous-titres"
   },

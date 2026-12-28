@@ -43,8 +43,13 @@ it("calls French and Dutch versions dubbed only when the film was shot in anothe
   expect(resolveAudio("fr", { originalLanguage: "fr" })).toBe("original");
   expect(resolveAudio("fr", { originalLanguage: "en" })).toBe("fr");
   expect(resolveAudio("nl", { originalLanguage: "fr" })).toBe("nl");
-  expect(resolveAudio("fr", { originalLanguage: null })).toBe("unknown");
+  expect(resolveAudio("fr", { originalLanguage: null })).toBe("fr");
   expect(resolveAudio("original", { originalLanguage: null })).toBe("original");
+});
+
+it("takes a screening with no stated version for the original one", () => {
+  expect(resolveAudio("unknown", { originalLanguage: "en" })).toBe("original");
+  expect(resolveAudio("unknown", { originalLanguage: null })).toBe("original");
 });
 
 describe("programme status", () => {
