@@ -19,6 +19,12 @@
   "minutes": "{n} min",
   "booking": "Reserveren",
   "tmdb": "Posters en synopsissen: TMDB. Dit product gebruikt de TMDB-API voor persoonlijk gebruik maar is niet goedgekeurd of gecertificeerd door TMDB.",
+  "footer": {
+    "cinemas": "De bioscopen",
+    "about": "Persoonlijk project, niet verbonden aan de bioscopen, Cineville of UGC.",
+    "times": "Uren worden automatisch verzameld. Bij twijfel geldt de website van de bioscoop.",
+    "privacy": "Je filters en favorieten blijven in deze browser. Bezoeken worden zonder cookies geteld."
+  },
   "rare": "zeldzame voorstelling",
   "highlights": "Zeldzame voorstellingen",
   "tomorrow": "Morgen",

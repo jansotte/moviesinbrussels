@@ -17,7 +17,15 @@ export function useDate() {
 
 /** One colour per day of the week, from Sunday. */
 const DAY_COLOURS = ["#c6e04b", "#7fd6c2", "#ff6b4a", "#ffc928", "#8fc7ff", "#ff9fcb", "#b9a5ff"];
-export const dayColour = (day: string) => DAY_COLOURS[new Date(day).getUTCDay()];
+export const dayColour = (day: string, after = 0) => DAY_COLOURS[(new Date(day).getUTCDay() + after) % 7];
+
+/** The browser tab's icon: a ticket in the day's colour, its stub in the next day's. */
+export function TabIcon({ day }: { day: string }) {
+  const ticket = "M0 4h32v8a4 4 0 0 0 0 8v8H0v-8a4 4 0 0 0 0-8z";
+  const stub = "M21 4h11v8a4 4 0 0 0 0 8v8H21z";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="${ticket}" fill="${dayColour(day)}"/><path d="${stub}" fill="${dayColour(day, 1)}"/></svg>`;
+  return <link rel="icon" type="image/svg+xml" href={`data:image/svg+xml,${encodeURIComponent(svg)}`} />;
+}
 
 /** The film's colour and the ink to write on it, as CSS variables. */
 export const filmColours = (film: FilmView) =>

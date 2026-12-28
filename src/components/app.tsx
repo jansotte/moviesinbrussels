@@ -1,17 +1,17 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type CSSProperties } from "react";
-import { refresh } from "../../app/actions";
+import { useEffect, useState, type CSSProperties } from "react";
 import { brusselsClock, highlights, inOrder, missed, noFilters, showsCinema, showsScreening, type Filters } from "@/filters";
 import { locales } from "@/routing";
 import type { View } from "@/view";
 import { FilmDialog } from "./film-dialog";
 import { FilterBar } from "./filter-bar";
+import { Footer } from "./footer";
 import { Highlights } from "./highlights";
 import { List, Timetable } from "./timetable";
 import { Search } from "./search";
-import { dayColour, useDate } from "./ui";
+import { dayColour, TabIcon, useDate } from "./ui";
 
 const STORAGE_KEY = "filters";
 
@@ -24,8 +24,6 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
   const [filters, setFilters] = useState<Filters>(noFilters);
   const [filmId, setFilmId] = useState<string | null>(null);
   const [time, setTime] = useState(loadedAt);
-  const [refreshing, startRefresh] = useTransition();
-  const [fresh, setFresh] = useState(false);
 
   useEffect(() => {
     // Read after the first render: the server does not know the remembered filters.
@@ -62,7 +60,8 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
   const shared = { view, day, cinemas, showings, now: isToday ? now : null, onSelect: setFilmId };
 
   return (
-    <div className="pb-5" style={{ "--accent": dayColour(day) } as CSSProperties}>
+    <div className="flex min-h-dvh flex-col" style={{ "--accent": dayColour(day) } as CSSProperties}>
+      <TabIcon day={day} />
       {/* Title artwork in one ink; the last line sharpens soft shadows. */}
       <svg aria-hidden width="0" height="0" className="absolute">
         <filter id="ink" colorInterpolationFilters="sRGB">
@@ -122,26 +121,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
           <List {...shared} />
         </div>
       </main>
-      <footer className="mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t-3 border-ink pt-3 text-[13px] text-mute lg:mx-6">
-        <p className="xl:hidden">{updated}</p>
-        {process.env.NODE_ENV === "development" && (
-          <>
-            <button
-              disabled={refreshing}
-              onClick={() => startRefresh(async () => setFresh(!(await refresh())))}
-              className="h-9 font-semibold text-ink underline disabled:opacity-60"
-            >
-              {t(refreshing ? "refreshing" : "refresh")}
-            </button>
-            <span role="status">{fresh && !refreshing && t("tooRecent")}</span>
-          </>
-        )}
-        <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer" className="flex items-center gap-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG */}
-          <img src="/tmdb.svg" alt="" className="h-3" />
-          {t("tmdb")}
-        </a>
-      </footer>
+      <Footer cinemas={view.cinemas} updated={updated} />
       {filmId && view.films[filmId] && (
         <FilmDialog view={view} filmId={filmId} now={now} onSelect={setFilmId} onClose={() => setFilmId(null)} />
       )}

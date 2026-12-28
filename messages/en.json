@@ -19,6 +19,12 @@
   "minutes": "{n} min",
   "booking": "Book",
   "tmdb": "Posters and synopses: TMDB. This product uses the TMDB API for personal use but is not endorsed or certified by TMDB.",
+  "footer": {
+    "cinemas": "The cinemas",
+    "about": "Personal project, not affiliated with the cinemas, Cineville or UGC.",
+    "times": "Times are collected automatically. If in doubt, trust the cinema’s own website.",
+    "privacy": "Your filters and favourites stay in this browser. Visits are counted without cookies."
+  },
   "rare": "rare screening",
   "highlights": "Rare screenings",
   "tomorrow": "Tomorrow",

@@ -19,6 +19,12 @@
   "minutes": "{n} min",
   "booking": "Réserver",
   "tmdb": "Affiches et synopsis : TMDB. Ce produit utilise l’API TMDB à des fins personnelles mais n’est ni approuvé ni certifié par TMDB.",
+  "footer": {
+    "cinemas": "Les cinémas",
+    "about": "Projet personnel, sans lien avec les cinémas, Cineville ou UGC.",
+    "times": "Horaires collectés automatiquement. En cas de doute, le site du cinéma fait foi.",
+    "privacy": "Vos filtres et favoris restent dans ce navigateur. Les visites sont comptées sans cookies."
+  },
   "rare": "séance rare",
   "highlights": "Séances rares",
   "tomorrow": "Demain",
