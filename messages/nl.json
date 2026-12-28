@@ -18,7 +18,7 @@
   "originalTitle": "Originele titel: {title}",
   "minutes": "{n} min",
   "booking": "{time} reserveren, {cinema}",
-  "tmdb": "Posters en synopsissen: TMDB. Dit product gebruikt de TMDB-API maar is niet goedgekeurd of gecertificeerd door TMDB.",
+  "tmdb": "Posters en synopsissen: TMDB. Dit product gebruikt de TMDB-API voor persoonlijk gebruik maar is niet goedgekeurd of gecertificeerd door TMDB.",
   "release": {
     "label": "Type",
     "all": "Alles",

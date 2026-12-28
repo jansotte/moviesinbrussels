@@ -18,7 +18,7 @@
   "originalTitle": "Titre original : {title}",
   "minutes": "{n} min",
   "booking": "Réserver {time}, {cinema}",
-  "tmdb": "Affiches et synopsis : TMDB. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.",
+  "tmdb": "Affiches et synopsis : TMDB. Ce produit utilise l’API TMDB à des fins personnelles mais n’est ni approuvé ni certifié par TMDB.",
   "release": {
     "label": "Diffusion",
     "all": "Tous",
