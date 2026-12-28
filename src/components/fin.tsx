@@ -40,7 +40,7 @@ export function FinStrip({ fin, over, tomorrow }: { fin: boolean; over: boolean;
 }
 
 /** After the last screening of the day's list. */
-export function FinCard({ over, tomorrow, onNext }: { over: boolean; tomorrow: string; onNext: () => void }) {
+export function FinCard({ over, next, onNext }: { over: boolean; next: string; onNext: () => void }) {
   const t = useTranslations();
   const date = useDate();
   return (
@@ -49,9 +49,9 @@ export function FinCard({ over, tomorrow, onNext }: { over: boolean; tomorrow: s
       <button
         onClick={onNext}
         className="mt-4 h-12 w-full font-display text-[17px] font-[850] text-dark focus-visible:outline-white"
-        style={{ background: dayColour(tomorrow) }}
+        style={{ background: dayColour(next) }}
       >
-        {t("seeDay", { day: date(tomorrow, { weekday: "long", day: "numeric" }) })}
+        {t("seeDay", { day: date(next, { weekday: "long", day: "numeric" }) })}
       </button>
     </div>
   );

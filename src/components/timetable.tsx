@@ -138,6 +138,7 @@ export function List({ view, day, cinemas, showings, now, onSelect, onNextDay }:
   const cinemaOf = new Map(cinemas.map((c) => [c.id, c]));
   const upcoming = showings.filter((s) => now === null || !missed(s, now)).toSorted((a, b) => a.start - b.start);
   const failing = cinemas.filter((c) => c.failing).map((c) => c.name);
+  const next = view.days[view.days.indexOf(day) + 1];
   const notes = cinemas.filter((c) => c.days[day].status !== "screenings" || c.days[day].partial);
   return (
     <>
@@ -186,7 +187,7 @@ export function List({ view, day, cinemas, showings, now, onSelect, onNextDay }:
           );
         })}
       </ul>
-      {now !== null && showings.length > 0 && <FinCard over={upcoming.length === 0} tomorrow={view.days[1]} onNext={onNextDay} />}
+      {next && showings.length > 0 && <FinCard over={upcoming.length === 0} next={next} onNext={onNextDay} />}
       {notes.length > 0 && (
         <ul className="grid gap-2 border-ink px-4 pt-4 not-first:border-t-3 text-sm text-mute">
           {notes.map((c) => (

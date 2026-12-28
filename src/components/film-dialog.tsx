@@ -3,6 +3,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { clock, dayColour, missed } from "@/filters";
 import type { FilmInfo } from "@/db/schema";
 import type { ShowingView, View } from "@/view";
+import { Empty } from "./empty";
 import { Mark } from "./mark";
 import { Title } from "./title";
 import { filmColours, Passes, Poster, REGION, STAR, useDate, useDescribe } from "./ui";
@@ -11,12 +12,15 @@ interface Props {
   view: View;
   filmId: string;
   now: number;
+  /** Whether the active filters let a screening through. */
+  shows: (s: ShowingView) => boolean;
+  onClear: () => void;
   onSelect: (filmId: string) => void;
   onClose: () => void;
 }
 
-/** A film and all its coming screenings this week, whatever the active filters. */
-export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
+/** A film and its coming screenings this week, among those the active filters let through. */
+export function FilmDialog({ view, filmId, now, shows, onClear, onSelect, onClose }: Props) {
   const t = useTranslations();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -28,7 +32,8 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
   }, [filmId]);
 
   const film = view.films[filmId];
-  const showings = view.showings.filter((s) => s.filmIds.includes(filmId) && (s.day !== view.days[0] || !missed(s, now)));
+  const coming = view.showings.filter((s) => s.filmIds.includes(filmId) && (s.day !== view.days[0] || !missed(s, now)));
+  const showings = coming.filter(shows);
   return (
     <dialog
       ref={ref}
@@ -48,15 +53,21 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
         </svg>
       </button>
       <div className="lg:flex lg:max-h-[min(690px,92vh)]">
-        <Poster src={film.poster} className="aspect-2/3 w-full lg:h-[min(690px,92vh)] lg:w-auto" />
-        <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-4.5 pb-7 text-[15px] lg:w-[580px] lg:gap-3 lg:overflow-y-auto lg:px-7 lg:pt-7">
-          <h2 id="film-title" className="*:line-clamp-none lg:mr-12">
-            <Title film={film} height={54} area={19600} max={44} min={24} on="both" />
-          </h2>
-          <div className="flex flex-wrap items-center gap-x-5.5 font-medium">
-            <p>{[film.directors.join(", "), film.year, film.runtime && t("minutes", { n: film.runtime })].filter(Boolean).join(", ")}</p>
-            {film.more?.rating != null && <Rating info={film.more} rating={film.more.rating} />}
-            {film.originalTitle && <p className="w-full">{t("originalTitle", { title: film.originalTitle })}</p>}
+        <Poster src={film.poster} className="aspect-2/3 h-[min(690px,92vh)] max-lg:hidden" />
+        <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-4 pb-7 text-[15px] lg:w-[580px] lg:gap-3 lg:overflow-y-auto lg:px-7 lg:pt-7">
+          {/* On a phone, a small poster beside the title. */}
+          <div className="flex gap-3.5 lg:contents">
+            <Poster src={film.poster} className="aspect-2/3 w-33 self-start lg:hidden" />
+            <div className="flex min-w-0 flex-1 flex-col justify-end gap-2.5 max-lg:pt-10 lg:contents">
+              <h2 id="film-title" className="*:line-clamp-none lg:mr-12">
+                <Title film={film} height={54} area={19600} max={44} min={24} on="both" />
+              </h2>
+              <div className="flex flex-wrap items-center gap-x-5.5 font-medium">
+                <p>{[film.directors.join(", "), film.year, film.runtime && t("minutes", { n: film.runtime })].filter(Boolean).join(", ")}</p>
+                {film.more?.rating != null && <Rating info={film.more} rating={film.more.rating} />}
+                {film.originalTitle && <p className="w-full">{t("originalTitle", { title: film.originalTitle })}</p>}
+              </div>
+            </div>
           </div>
           {film.more && (
             <div className="flex flex-wrap gap-x-5">
@@ -74,6 +85,7 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
           {film.more && film.more.cast.length + film.more.countries.length > 0 && <MoreInfo key={filmId} info={film.more} />}
           {/* One strip of tickets, torn between the days. */}
           <div className="mt-1 bg-(--on-film) py-2.5 font-medium text-(--film) [--hole:var(--film)] lg:mt-auto dark:bg-(--film) dark:text-(--on-film) dark:[--hole:var(--bg)]">
+            {coming.length > 0 && showings.length === 0 && <Empty onClear={onClear} />}
             {view.days.map((d) => (
               <Day key={d} view={view} day={d} filmId={filmId} showings={showings.filter((s) => s.day === d)} onSelect={onSelect} />
             ))}

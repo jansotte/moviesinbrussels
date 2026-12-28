@@ -5,7 +5,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { brusselsClock, dayColour, highlights, inOrder, missed, noFilters, showsCinema, showsScreening, type Filters } from "@/filters";
 import { locales } from "@/routing";
-import type { View } from "@/view";
+import type { ShowingView, View } from "@/view";
 import { Empty } from "./empty";
 import { FilmDialog } from "./film-dialog";
 import { FilterBar } from "./filter-bar";
@@ -57,7 +57,8 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
   const day = view.days.includes(chosenDay) ? chosenDay : view.days[0];
   const cinemas = inOrder(view.cinemas, filters.favourites).filter((c) => showsCinema(c, filters));
   const cinemaOf = new Map(view.cinemas.map((c) => [c.id, c]));
-  const onDay = (d: string) => view.showings.filter((s) => s.day === d && showsScreening(s, cinemaOf.get(s.cinemaId)!, view.films, filters));
+  const shows = (s: ShowingView) => showsScreening(s, cinemaOf.get(s.cinemaId)!, view.films, filters);
+  const onDay = (d: string) => view.showings.filter((s) => s.day === d && shows(s));
   const showings = onDay(day);
   const isToday = day === view.days[0];
   const top = highlights(isToday ? [showings.filter((s) => !missed(s, now)), onDay(view.days[1])] : [showings], view.films);
@@ -65,9 +66,10 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
   const empty = showings.length === 0 && (cinemas.length === 0 || cinemas.some((c) => c.days[day].status === "screenings"));
   const incomplete = cinemas.filter((c) => c.failing || c.days[day].partial || !["screenings", "none"].includes(c.days[day].status));
   const nextDay = () => {
-    setDay(view.days[1]);
+    setDay(view.days[view.days.indexOf(day) + 1]);
     scrollTo(0, 0);
   };
+  const clearFilters = () => changeFilters({ ...noFilters, favourites: filters.favourites });
   const print = async () => {
     if (printing) return; // Still waiting for the posters.
     flushSync(() => setPrinting(true));
@@ -150,14 +152,16 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
           </div>
           {empty && (
             <>
-              <Empty onClear={() => changeFilters({ ...noFilters, favourites: filters.favourites })} />
+              <div className="py-8">
+                <Empty onClear={clearFilters} />
+              </div>
               <List {...shared} cinemas={incomplete} onNextDay={nextDay} />
             </>
           )}
         </main>
         <Footer cinemas={view.cinemas} updated={updated} onPrint={print} />
         {filmId && view.films[filmId] && (
-          <FilmDialog view={view} filmId={filmId} now={now} onSelect={setFilmId} onClose={() => setFilmId(null)} />
+          <FilmDialog view={view} filmId={filmId} now={now} shows={shows} onClear={clearFilters} onSelect={setFilmId} onClose={() => setFilmId(null)} />
         )}
       </div>
     </>

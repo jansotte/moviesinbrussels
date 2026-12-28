@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 export function Empty({ onClear }: { onClear: () => void }) {
   const t = useTranslations();
   return (
-    <div className="grid justify-items-center gap-5 px-6 py-15 text-center">
+    <div className="grid justify-items-center gap-5 px-6 py-7 text-center">
       <svg aria-hidden viewBox="-6 0 492 76" fill="currentColor" className="w-full max-w-[500px]">
         {[0, 1, 2, 3, 4, 5, 6].map((n) => (
           <path
