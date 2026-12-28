@@ -37,6 +37,8 @@ export class PoliteHttp {
     }
     const robots = await this.robotsFor(origin);
     if (!robots.allows(pathname + search)) throw new Error(`Disallowed by robots.txt: ${url}`);
+    // Obeying a longer delay would hold back every other cinema.
+    if (robots.crawlDelayMs > 30_000) throw new Error(`robots.txt asks for ${robots.crawlDelayMs / 1000} s between requests: ${url}`);
     const { target, body } = await this.enqueue(origin, robots.crawlDelayMs, async () => {
       const res = await request(url, "manual");
       const location = res.headers.get("location");

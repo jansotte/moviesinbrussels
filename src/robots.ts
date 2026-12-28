@@ -3,8 +3,21 @@ export interface Robots {
   crawlDelayMs: number;
 }
 
-const toRegExp = (pattern: string) =>
-  new RegExp("^" + pattern.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\$(?!$)/g, "\\$"));
+/** "*" stands for anything, a final "$" for the end. Not a regular expression: many "*" could freeze one. */
+function matches(pattern: string, path: string): boolean {
+  const anchored = pattern.endsWith("$");
+  const [start, ...parts] = (anchored ? pattern.slice(0, -1) : pattern).split("*");
+  if (!path.startsWith(start)) return false;
+  let at = start.length;
+  if (parts.length === 0) return !anchored || at === path.length;
+  const end = anchored ? parts.pop()! : "";
+  for (const part of parts) {
+    const found = path.indexOf(part, at);
+    if (found < 0) return false;
+    at = found + part.length;
+  }
+  return path.length - at >= end.length && path.endsWith(end);
+}
 
 /** RFC 9309: the group naming our agent, else "*"; the longest matching rule wins, Allow on ties. */
 export function parseRobots(body: string, product: string): Robots {
@@ -31,12 +44,12 @@ export function parseRobots(body: string, product: string): Robots {
   }
   const named = groups.filter((g) => g.agents.includes(product));
   const active = named.length ? named : groups.filter((g) => g.agents.includes("*"));
-  const rules = active.flatMap((g) => g.rules).map((r) => ({ ...r, regexp: toRegExp(r.pattern) }));
+  const rules = active.flatMap((g) => g.rules);
   return {
     crawlDelayMs: Math.max(0, ...active.map((g) => g.delay)) * 1000,
     allows(path) {
       const best = rules
-        .filter((r) => r.regexp.test(path))
+        .filter((r) => matches(r.pattern, path))
         .sort((a, b) => b.pattern.length - a.pattern.length || Number(b.allow) - Number(a.allow))[0];
       return best?.allow ?? true;
     },

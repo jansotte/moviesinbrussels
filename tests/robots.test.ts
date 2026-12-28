@@ -1,4 +1,5 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { PoliteHttp } from "../src/http";
 import { parseRobots } from "../src/robots";
 
 const UA = "personal-timetable";
@@ -20,4 +21,19 @@ it("supports end anchors", () => {
   const r = parseRobots("User-agent: *\nDisallow: /*/return$", UA);
   expect(r.allows("/a/return")).toBe(false);
   expect(r.allows("/a/return/b")).toBe(true);
+});
+it("matches exact ends and several wildcards", () => {
+  const r = parseRobots("User-agent: *\nDisallow: /a$\nDisallow: /b*c*d$", UA);
+  expect(["/a", "/ab", "/bcd", "/b1c2d", "/bd", "/bcdx"].map(r.allows)).toEqual([false, true, false, false, true, true]);
+});
+it("is not frozen by a rule full of wildcards", () => {
+  const r = parseRobots(`User-agent: *\nDisallow: /${"*a".repeat(5000)}$`, UA);
+  expect(r.allows(`/${"a".repeat(4000)}b`)).toBe(true);
+});
+it("gives up on a cinema asking for an endless delay", async () => {
+  const fetch = vi.fn(async () => new Response("User-agent: *\nCrawl-delay: 86400"));
+  vi.stubGlobal("fetch", fetch);
+  await expect(new PoliteHttp().for(["https://a.test"]).get("https://a.test/films")).rejects.toThrow("86400 s");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  vi.unstubAllGlobals();
 });
