@@ -5,11 +5,11 @@ import type { CinemaView } from "@/view";
 /** 20 x 20, fuller than the list's star, for the number; eleven of them fit on the map without touching. */
 const STAR = "M10 1l3.2 4.6 5.4 1.6-3.4 4.5.1 5.6-5.3-1.8-5.3 1.8.1-5.6-3.4-4.5 5.4-1.6z";
 
-/** On a simplified map, the inner ring road in its middle; the centre is spread out. Le Stockel is further east. */
+/** On a simplified map, the inner ring road from gate to gate; the cinemas of the centre are spread out. Le Stockel is further east. */
 export const PLACES: Record<string, [number, number]> = {
   aventure: [185, 128],
   cinematek: [252, 204],
-  flagey: [338, 389],
+  flagey: [338, 384],
   galeries: [207, 176],
   nova: [238, 128],
   palace: [151, 168],
@@ -20,9 +20,9 @@ export const PLACES: Record<string, [number, number]> = {
   vendome: [287, 262],
 };
 
-/** The map starts 36 below 0 and is 380 high. */
-const TOP = 36;
-const HEIGHT = 380;
+/** The map starts 12 below 0 and is 400 high. */
+const TOP = 12;
+const HEIGHT = 400;
 
 /** The cinemas by their number in the list, favourites as stars. Hidden from screen readers and the keyboard: the list does the same. */
 export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; onChange: (change: Partial<Filters>) => void; className: string }) {
@@ -32,13 +32,13 @@ export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; onCh
     <div aria-hidden className={`relative bg-panel font-sans font-semibold font-stretch-100% ${className}`}>
       <svg viewBox={`0 ${TOP} 372 ${HEIGHT}`} fill="none" className="block w-full text-sm text-mute">
         <path
-          d="M65 296L80 198 87 120 148 48 236 53 285 66 312 120 315 173 289 234 262 258 224 286 129 324z"
+          d="M150 30L231 55 288 77 311 123 309 173 292 227 260 260 207 290 163 320 127 323 83 183 76 127 103 83z"
           className="fill-[light-dark(#fff,#3a3633)]"
         />
-        <path d="M-8 372L62 198 80 118 138 46 152-12" stroke="#8fc7ff" strokeWidth="13" />
+        <path d="M-8 186L30 150 68 121 95 77 143 22 164-14" stroke="#8fc7ff" strokeWidth="13" />
         <path d="M318 278h34M343 270l10 8-10 8" stroke="var(--ink)" strokeWidth="2.5" />
         <g fill="currentColor">
-          <text x="12" y="196">{t("canal")}</text>
+          <text x="12" y="216">{t("canal")}</text>
           <text x="362" y="317" textAnchor="end">{t("east")}</text>
         </g>
       </svg>
