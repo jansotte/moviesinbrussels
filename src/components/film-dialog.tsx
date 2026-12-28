@@ -1,6 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
-import { clock } from "@/filters";
+import { clock, missed } from "@/filters";
 import type { FilmInfo } from "@/db/schema";
 import type { View } from "@/view";
 import { Title } from "./title";
@@ -30,7 +30,7 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
 
   const film = view.films[filmId];
   const cinemaOf = new Map(view.cinemas.map((c) => [c.id, c]));
-  const showings = view.showings.filter((s) => s.filmIds.includes(filmId) && (s.day !== view.days[0] || s.start >= now));
+  const showings = view.showings.filter((s) => s.filmIds.includes(filmId) && (s.day !== view.days[0] || !missed(s, now)));
   return (
     <dialog
       ref={ref}

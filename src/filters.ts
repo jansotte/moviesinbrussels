@@ -74,6 +74,9 @@ export function highlights(days: ShowingView[][], films: View["films"], count = 
   return chosen;
 }
 
+/** Whether it is too late to go: the first 15 minutes are commercials. */
+export const missed = (s: { start: number }, now: number) => now >= s.start + 15;
+
 /** Stacks overlapping blocks: returns the lane of each one, in the order given. */
 export function lanes(blocks: { start: number; end: number }[]): number[] {
   const ends: number[] = [];

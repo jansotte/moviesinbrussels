@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { clock, lanes } from "@/filters";
+import { clock, lanes, missed } from "@/filters";
 import type { CinemaView, ShowingView, View } from "@/view";
 import { Title } from "./title";
 import { filmColours, Passes, Poster, titleOf, useDescribe } from "./ui";
@@ -83,7 +83,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
                 {own.map((s, i) => {
                   const film = view.films[s.filmIds[0]];
                   const title = titleOf(s, view.films);
-                  const past = now !== null && s.start < now;
+                  const past = now !== null && missed(s, now);
                   const rare = s.release === "rare";
                   const length = share(s.blockEnd - s.start);
                   const look = past
@@ -136,7 +136,7 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
   const t = useTranslations();
   const describe = useDescribe();
   const cinemaOf = new Map(cinemas.map((c) => [c.id, c]));
-  const upcoming = showings.filter((s) => now === null || s.start >= now).toSorted((a, b) => a.start - b.start);
+  const upcoming = showings.filter((s) => now === null || !missed(s, now)).toSorted((a, b) => a.start - b.start);
   const failing = cinemas.filter((c) => c.failing).map((c) => c.name);
   const notes = cinemas.filter((c) => c.days[day].status !== "screenings" || c.days[day].partial);
   return (

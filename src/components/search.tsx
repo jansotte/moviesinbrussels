@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
+import { missed } from "@/filters";
 import { normaliseTitle } from "@/match/normalise";
 import type { View } from "@/view";
 import { Title } from "./title";
@@ -11,7 +12,7 @@ export function Search({ view, now, onSelect }: { view: View; now: number; onSel
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const words = query.trim() ? normaliseTitle(query).split(" ") : [];
-  const coming = new Set(view.showings.filter((s) => s.day !== view.days[0] || s.start >= now).flatMap((s) => s.filmIds));
+  const coming = new Set(view.showings.filter((s) => s.day !== view.days[0] || !missed(s, now)).flatMap((s) => s.filmIds));
   const found = Object.values(view.films)
     .filter((f) => coming.has(f.id) && words.every((w) => ` ${f.search}`.includes(` ${w}`)))
     .sort((a, b) => a.title.localeCompare(b.title));

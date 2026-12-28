@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { refresh } from "../../app/actions";
-import { brusselsClock, highlights, inOrder, noFilters, showsCinema, showsScreening, type Filters } from "@/filters";
+import { brusselsClock, highlights, inOrder, missed, noFilters, showsCinema, showsScreening, type Filters } from "@/filters";
 import { locales } from "@/routing";
 import type { View } from "@/view";
 import { FilmDialog } from "./film-dialog";
@@ -58,7 +58,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
   const onDay = (d: string) => view.showings.filter((s) => s.day === d && showsScreening(s, cinemaOf.get(s.cinemaId)!, view.films, filters));
   const showings = onDay(day);
   const isToday = day === view.days[0];
-  const top = highlights(isToday ? [showings.filter((s) => s.start >= now), onDay(view.days[1])] : [showings], view.films);
+  const top = highlights(isToday ? [showings.filter((s) => !missed(s, now)), onDay(view.days[1])] : [showings], view.films);
   const shared = { view, day, cinemas, showings, now: isToday ? now : null, onSelect: setFilmId };
 
   return (

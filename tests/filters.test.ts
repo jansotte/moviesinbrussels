@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brusselsClock, clock, highlights, inOrder, lanes, NO_GENRE, noFilters, showsScreening, type Filters } from "../src/filters";
+import { brusselsClock, clock, highlights, inOrder, lanes, missed, NO_GENRE, noFilters, showsScreening, type Filters } from "../src/filters";
 import type { CinemaView, ShowingView, View } from "../src/view";
 
 const cinema = (cineville: string, ugc: string) =>
@@ -63,3 +63,4 @@ it("reads the Brussels clock through daylight saving", () => {
 it("stacks only what overlaps", () =>
   expect(lanes([{ start: 0, end: 90 }, { start: 60, end: 120 }, { start: 90, end: 180 }])).toEqual([0, 1, 0]));
 it("shows times after midnight", () => expect(clock(1455)).toBe("00:15"));
+it("leaves latecomers a quarter of an hour", () => expect([1094, 1095].map((now) => missed({ start: 1080 }, now))).toEqual([false, true]));
