@@ -120,7 +120,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
                   );
                 })}
                 {nowVisible && (
-                  <span aria-hidden className="pointer-events-none absolute inset-y-0 w-1 -translate-x-1/2 bg-accent" style={{ left: x(now) }} />
+                  <span aria-hidden className="pointer-events-none absolute -top-3 bottom-0 w-1 -translate-x-1/2 bg-accent" style={{ left: x(now) }} />
                 )}
               </div>
             </section>
