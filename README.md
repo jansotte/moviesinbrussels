@@ -67,5 +67,5 @@ The website runs on Vercel and only reads a [Turso](https://turso.tech) database
 | `DATABASE_AUTH_TOKEN` | read-only token | read and write token |
 | `TMDB_API_KEY` | not needed | yes |
 
-Aventure is left out online, because Cinebel allows personal use only. GitHub stops scheduled runs
-after 60 days without a commit: start them again from the Actions page.
+The site is for personal use, as Cinebel requires: search engines are asked not to list it.
+GitHub stops scheduled runs after 60 days without a commit: start them again from the Actions page.

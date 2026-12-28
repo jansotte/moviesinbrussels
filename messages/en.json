@@ -19,7 +19,7 @@
   "originalTitle": "Original title: {title}",
   "minutes": "{n} min",
   "booking": "Book {time}, {cinema}",
-  "tmdb": "Posters and synopses: TMDB. This product uses the TMDB API for non-commercial purposes but is not endorsed or certified by TMDB.",
+  "tmdb": "Posters and synopses: TMDB. This product uses the TMDB API for personal use but is not endorsed or certified by TMDB.",
   "release": {
     "label": "Release",
     "all": "All",

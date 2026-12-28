@@ -10,7 +10,7 @@ const instrument = Instrument_Sans({ subsets: ["latin", "latin-ext"], variable: 
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
-  return { title: t("title"), description: t("description") };
+  return { title: t("title"), description: t("description"), robots: { index: false } }; // Personal use.
 }
 export const viewport: Viewport = {
   themeColor: [

@@ -1,4 +1,3 @@
-import { config } from "../config";
 import { aventure } from "./aventure";
 import { cinematek } from "./cinematek";
 import { flagey } from "./flagey";
@@ -13,7 +12,5 @@ import { vendome } from "./vendome";
 
 export const connectors: Connector[] = [
   ugc("ugc-toison-dor", 1), ugc("ugc-de-brouckere", 2),
-  flagey, vendome, cinematek, nova, galeries, palace, ritcs, stockel,
-  // Read from Cinebel, which allows personal use only.
-  ...(config.hosted ? [] : [aventure]),
+  flagey, vendome, cinematek, nova, galeries, aventure, palace, ritcs, stockel,
 ];
