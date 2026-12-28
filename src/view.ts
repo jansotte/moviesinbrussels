@@ -1,4 +1,3 @@
-import { toUtc } from "./domain/time";
 import type { Programme } from "./queries";
 import type { Locale } from "./routing";
 
@@ -28,8 +27,6 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
     }),
   );
   return {
-    /** When today started in Brussels, for the browser to tell the time there. */
-    midnight: Date.parse(toUtc(days[0], 0, 0)),
     days,
     films,
     showings: showings.map((s) => ({

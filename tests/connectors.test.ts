@@ -220,6 +220,10 @@ describe("RITCS", () => {
       runtime: 103,
       version: { audioLanguages: ["en"], subtitles: ["fr"] },
     }));
+  it("tells several spoken languages from the subtitles", () => {
+    const page = fixture("ritcs-film.html").replace("English language, French subtitles", "French, English language, Dutch subtitles");
+    expect(parseRitcsFilm(page).version).toMatchObject({ audioLanguages: ["en", "fr"], subtitles: ["nl"] });
+  });
 });
 
 describe("Le Stockel", () => {
@@ -232,6 +236,10 @@ describe("Le Stockel", () => {
     ]);
     expect(all[0].audio).toBe("fr");
   });
+  it("fails rather than lose a time it cannot read", () => {
+    const odd = fixture("stockel-timetable.html").replace("13h00", "13 heures");
+    expect(() => parseStockel(odd, week)).toThrow(MarkupError);
+  });
 });
 
 describe("Aventure, through Cinebel", () => {
@@ -242,6 +250,7 @@ describe("Aventure, through Cinebel", () => {
       startsAt: "2026-12-28T12:40:00Z",
       audio: "fr",
     });
+    expect(all.find((s) => s.films[0].title.startsWith("Changer"))).toMatchObject({ audio: "original", subtitles: ["nl"] });
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, lanes, noFilters, showsScreening, type Filters } from "../src/filters";
+import { brusselsClock, clock, lanes, noFilters, showsScreening, type Filters } from "../src/filters";
 import type { CinemaView, ShowingView, View } from "../src/view";
 
 const cinema = (cineville: string, ugc: string) =>
@@ -28,6 +28,11 @@ describe("filters", () => {
     expect(shows({ audio: ["original"] }, showing({ audio: "unknown", subtitles: null }))).toBe(false);
     expect(shows({ audio: ["fr"] }, showing({ audio: "silent" }))).toBe(true);
   });
+});
+
+it("reads the Brussels clock through daylight saving", () => {
+  expect(brusselsClock(Date.parse("2027-03-28T10:00:00Z"))).toEqual({ today: "2027-03-28", minutes: 720 });
+  expect(brusselsClock(Date.parse("2026-10-25T22:30:00Z"))).toEqual({ today: "2026-10-25", minutes: 1410 });
 });
 
 it("stacks only what overlaps", () =>

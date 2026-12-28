@@ -48,22 +48,27 @@ export interface MatchResult {
 
 export const assignmentKey = (f: { cinemaId: string; key: string }) => `${f.cinemaId}\n${f.key}`;
 
-/** Two source entries describe the same film: a shared title, and nothing contradicting it. */
-function sameFilm(a: FilmToMatch, b: FilmToMatch): boolean {
+function shareTitle(a: FilmToMatch, b: FilmToMatch): boolean {
   const titles = new Set([a.title, ...a.altTitles].map(normaliseTitle));
-  if (![b.title, ...b.altTitles].some((t) => titles.has(normaliseTitle(t)))) return false;
-  if (a.directors.length && b.directors.length) return sharesDirector(a.directors, b.directors);
-  if (a.year && b.year && Math.abs(a.year - b.year) > 1) return false;
-  return true;
+  return [b.title, ...b.altTitles].some((t) => titles.has(normaliseTitle(t)));
+}
+
+function contradict(a: FilmToMatch, b: FilmToMatch): boolean {
+  const known = a.directors.length > 0 && b.directors.length > 0;
+  if (known && !sharesDirector(a.directors, b.directors)) return true;
+  if (!a.year || !b.year || Math.abs(a.year - b.year) <= 1) return false;
+  // Cinemas may date a classic by its re-release, so only two old years tell remakes apart.
+  return !known || Math.max(a.year, b.year) < new Date().getFullYear() - 1;
 }
 
 function cluster(films: FilmToMatch[]): FilmToMatch[][] {
   const groups: FilmToMatch[][] = [];
-  // Entries naming a director first, so that a bare title joins a group instead of bridging two homonyms.
-  const ordered = [...films].sort((a, b) => Number(b.directors.length > 0) - Number(a.directors.length > 0));
-  for (const film of ordered) {
-    const hits = groups.filter((g) => g.some((other) => sameFilm(film, other)));
-    if (hits.length === 1 || (hits.length > 1 && film.directors.length)) {
+  const compatible = (a: FilmToMatch[], b: FilmToMatch[]) => !a.some((x) => b.some((y) => contradict(x, y)));
+  // The best described first, so that a bare title joins a group instead of bridging two homonyms.
+  const detail = (f: FilmToMatch) => (f.directors.length ? 2 : 0) + (f.year ? 1 : 0);
+  for (const film of films.toSorted((a, b) => detail(b) - detail(a))) {
+    const hits = groups.filter((g) => g.some((other) => shareTitle(film, other)) && compatible([film], g));
+    if (hits.length === 1 || (hits.length > 1 && hits.every((g) => compatible(hits.flat(), g)))) {
       hits[0].push(film);
       for (const extra of hits.slice(1)) {
         hits[0].push(...extra);
@@ -137,7 +142,7 @@ async function findOnTmdb(group: FilmToMatch[], directory: FilmDirectory): Promi
   const titles = [...new Set(group.flatMap((f) => [f.title, ...f.altTitles]).map(cleanTitle))];
   const directors = group.flatMap((f) => f.directors);
   const years = group.map((f) => f.year).filter((y) => y !== null);
-  const found = new Map<number, { details: TmdbDetails; similarity: number }>();
+  const found = new Map<number, { details: TmdbDetails; similarity: number; yearsApart: number }>();
   for (const title of titles) {
     for (const { id, release_date } of (await directory.search(title)).slice(0, 6)) {
       if (found.has(id)) continue;
@@ -151,15 +156,16 @@ async function findOnTmdb(group: FilmToMatch[], directory: FilmDirectory): Promi
       const similarity = Math.max(...titles.flatMap((t) => known.map((k) => titleSimilarity(t, k))));
       const year = Number(release_date?.slice(0, 4)) || null;
       const crew = details.credits.crew.filter((c) => c.job === "Director").map((c) => c.name);
+      const yearsApart = year && years.length ? Math.min(...years.map((y) => Math.abs(y - year))) : 0;
       const plausible = directors.length
         ? sharesDirector(directors, crew) && similarity >= 0.6
-        : similarity === 1 && (!years.length || !year || years.some((y) => Math.abs(y - year) <= 2));
-      if (plausible) found.set(id, { details, similarity });
+        : similarity === 1 && yearsApart <= 2;
+      if (plausible) found.set(id, { details, similarity, yearsApart });
     }
   }
-  const [best, next] = [...found.values()].sort((x, y) => y.similarity - x.similarity);
+  const [best, next] = [...found.values()].sort((x, y) => y.similarity - x.similarity || x.yearsApart - y.yearsApart);
   // Equally good candidates: doubtful.
-  return best && best.similarity !== next?.similarity ? best.details : null;
+  return best && (best.similarity !== next?.similarity || best.yearsApart !== next.yearsApart) ? best.details : null;
 }
 
 export async function matchFilms(
@@ -195,9 +201,11 @@ export async function matchFilms(
       assign({ ...alone, id: `${alone.id}|${film.cinemaId}` }, [film]);
       continue;
     }
-    const chosen = override && directory && (await lookUp(film.title, () => directory.details(override.tmdbId!)));
-    if (chosen) assign(fromTmdb(chosen), [film]);
-    else automatic.push(film);
+    if (override) {
+      const { tmdbId } = override;
+      const details = directory && (await lookUp(film.title, () => directory.details(tmdbId!)));
+      assign(details ? fromTmdb(details) : { ...localFilm([film]), id: `tmdb:${tmdbId}`, tmdbId }, [film]);
+    } else automatic.push(film);
   }
   for (const group of cluster(automatic)) {
     const details = directory && (await lookUp(group[0].title, () => findOnTmdb(group, directory)));

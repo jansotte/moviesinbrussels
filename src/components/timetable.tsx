@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { clock, lanes } from "@/filters";
 import type { CinemaView, ShowingView, View } from "@/view";
-import { Passes, useDate, useDescribe } from "./ui";
+import { Passes, RareDot, useDate, useDescribe } from "./ui";
 
 interface Props {
   view: View;
@@ -39,6 +39,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
   const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const nowVisible = now !== null && now >= from * 60 && now <= to * 60;
 
+  if (cinemas.length === 0) return <p className="py-6 text-mute">{t("noMatch")}</p>;
   return (
     <div className="overflow-x-auto pr-4">
       <div className="min-w-[1000px]">
@@ -86,16 +87,18 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
                 {own.map((s, i) => {
                   const title = titleOf(s, view.films);
                   const past = now !== null && s.start < now;
-                  const colour = past ? "bg-panel text-past-ink" : isRare(s, view.films) ? "bg-rare text-rare-ink" : "bg-block";
+                  const rare = isRare(s, view.films);
+                  const colour = past ? "bg-panel text-past-ink" : rare ? "border-l-3 border-accent bg-rare text-rare-ink" : "bg-block";
                   return (
                     <button
                       key={s.id}
                       title={`${clock(s.start)} ${title}\n${describe(s)}`}
                       onClick={() => onSelect(s.filmIds[0])}
-                      className={`absolute h-[30px] truncate rounded-md px-2 text-left text-xs hover:brightness-95 ${colour}`}
+                      className={`absolute h-[30px] overflow-hidden rounded-md px-1.5 text-left whitespace-nowrap text-xs hover:brightness-95 ${colour}`}
                       style={{ left: x(s.start), width: `calc(${x(s.end)} - ${x(s.start)} - 2px)`, top: lane[i] * LANE + 6 }}
                     >
                       <span className="font-semibold">{clock(s.start)}</span> {title}
+                      {rare && <span className="sr-only"> ({t("release.rare")})</span>}
                     </button>
                   );
                 })}
@@ -118,6 +121,11 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
   const upcoming = showings.filter((s) => now === null || s.start >= now).toSorted((a, b) => a.start - b.start);
   return (
     <>
+      {cinemas.some((c) => c.failing) && (
+        <p className="pb-3 text-sm text-mute">
+          <strong className="text-accent">{t("failing")}</strong> {cinemas.filter((c) => c.failing).map((c) => c.name).join(", ")}
+        </p>
+      )}
       {upcoming.length === 0 && <p className="py-6 text-mute">{t("noMatch")}</p>}
       <ul>
         {upcoming.map((s) => (
@@ -126,6 +134,7 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
               <strong className="font-semibold">{clock(s.start)}</strong>
               <span className="grid gap-0.5">
                 <span className={`font-semibold ${isRare(s, view.films) ? "text-accent" : ""}`}>
+                  {isRare(s, view.films) && <RareDot />}
                   {titleOf(s, view.films)}
                   {isRare(s, view.films) && <span className="sr-only"> ({t("release.rare")})</span>}
                 </span>

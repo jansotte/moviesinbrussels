@@ -37,12 +37,13 @@ export function parseCinebel(html: string, days: Day[]): SourceScreeningInput[] 
           if (!date) throw new MarkupError(`Cinebel: row without a date for ${film.title}`);
           const day = dayFrom(days, Number(date[1]), Number(date[2]));
           if (!day) return [];
-          const raw = text($(row).find(".audioVersion").text());
+          // "VO" and "S.t. fr/nl" stand in two neighbouring abbreviations.
+          const raw = text($(row).find("td").first().text()).replace("S.t.", "st");
           return $(row)
             .find(".hours span")
             .map((_, cell): SourceScreeningInput[] => {
               const time = /(\d{1,2}):(\d{2})/.exec($(cell).text());
-              if (!time) return [];
+              if (!time) throw new MarkupError(`Cinebel: unreadable time for ${film.title}`);
               return [
                 {
                   ref: `${film.key} ${raw} ${day} ${time[0]}`,

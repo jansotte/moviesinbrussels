@@ -26,7 +26,9 @@ export function parseVendome(html: string, days: Day[]): SourceScreeningInput[] 
           if (!date) throw new MarkupError(`Vendôme: row without a date for ${title}`);
           const day = dayFrom(days, Number(date[1]), Number(date[2]));
           if (!day) return [];
-          return [...line.matchAll(/(\d{1,2}):(\d{2})/g)].map(
+          const times = [...line.matchAll(/(\d{1,2}):(\d{2})/g)];
+          if (!times.length) throw new MarkupError(`Vendôme: no time on ${day} for ${title}`);
+          return times.map(
             ([time, hour, minute]): SourceScreeningInput => ({
               ref: `${path} ${day} ${time}`,
               films: [{ key: path, title, altTitles: original ? [original] : [], url: SITE + path }],

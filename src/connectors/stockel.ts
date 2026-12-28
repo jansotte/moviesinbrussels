@@ -26,7 +26,9 @@ export function parseStockel(html: string, days: Day[]): SourceScreeningInput[] 
       const raw = text(cells.eq(1).text());
       return columns.flatMap(({ date }, i): SourceScreeningInput[] => {
         const day = date && dayFrom(days, Number(date[1]), Number(date[2]));
-        const times = [...cells.eq(i).text().matchAll(/(\d{1,2})[h:](\d{2})/g)];
+        const cell = cells.eq(i).text();
+        const times = [...cell.matchAll(/(\d{1,2})[h:](\d{2})/g)];
+        if (day && !times.length && /\d/.test(cell)) throw new MarkupError(`Le Stockel: unreadable time "${text(cell)}"`);
         if (!day || times.length === 0) return [];
         if (!url) throw new MarkupError("Le Stockel: film without a page");
         return times.map(([time, hour, minute]) => ({

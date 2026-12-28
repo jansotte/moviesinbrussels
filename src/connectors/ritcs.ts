@@ -49,12 +49,12 @@ export function parseRitcsFilm(html: string) {
   const line = text(cheerio.load(html)(".entry-content p").first().text());
   const [runtime, version] = /^(\d+) min\w* ?\| ?(.*?subtitles|[^|]*?language)/i.exec(line)?.slice(1) ?? [];
   if (!version) return {};
-  const [spoken, subtitles] = version.split(",");
+  const [, spoken, subtitles] = /^(.*?languages?\b)?(.*subtitles)?/i.exec(version) ?? [];
   return {
     runtime: Number(runtime),
     version: {
       audio: "original" as const,
-      audioLanguages: languages(spoken),
+      audioLanguages: languages(spoken ?? ""),
       subtitles: subtitles === undefined ? null : languages(subtitles),
       versionRaw: version,
     },

@@ -1,8 +1,8 @@
 import { useTranslations } from "next-intl";
 import type { PassId } from "@/cinemas";
-import { AUDIO, noFilters, PASSES, SUBTITLES, type Filters } from "@/filters";
+import { AUDIO, noFilters, PASSES, showsCinema, SUBTITLES, type Filters } from "@/filters";
 import type { CinemaView } from "@/view";
-import { Dropdown, PASS_NAME, Segments, Toggle, useDate } from "./ui";
+import { Dropdown, PASS_NAME, RareDot, Segments, Toggle, useDate } from "./ui";
 
 const flip = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
@@ -16,6 +16,7 @@ interface Props {
 export function FilterBar({ cinemas, filters, onChange, showRelease }: Props) {
   const t = useTranslations();
   const set = (change: Partial<Filters>) => onChange({ ...filters, ...change });
+  const shown = cinemas.filter((c) => showsCinema(c, filters));
   return (
     <>
       {showRelease && (
@@ -30,7 +31,7 @@ export function FilterBar({ cinemas, filters, onChange, showRelease }: Props) {
               value: "rare",
               label: (
                 <>
-                  <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-accent" />
+                  <RareDot />
                   {t("release.rare")}
                 </>
               ),
@@ -38,7 +39,7 @@ export function FilterBar({ cinemas, filters, onChange, showRelease }: Props) {
           ]}
         />
       )}
-      <Dropdown label={t("cinemas.label")} active={filters.hidden.length + filters.passes.length > 0}>
+      <Dropdown label={t("cinemas.label")} count={shown.length < cinemas.length ? shown.length : null}>
         <div className="flex flex-wrap gap-2">
           <Toggle
             label={t("cinemas.all")}
@@ -77,7 +78,7 @@ export function FilterBar({ cinemas, filters, onChange, showRelease }: Props) {
           ))}
         </ul>
       </Dropdown>
-      <Dropdown label={t("version.label")} active={filters.audio.length + filters.subtitles.length > 0}>
+      <Dropdown label={t("version.label")} count={filters.audio.length + filters.subtitles.length || null}>
         <div className="grid gap-4">
           <Toggle
             label={t("version.any")}
@@ -103,19 +104,23 @@ export function FilterBar({ cinemas, filters, onChange, showRelease }: Props) {
   );
 }
 
-/** "Cineville accepted: on site only. Source, checked 28 December" */
+/** "Cineville accepted (on site only)", linked to its source. */
 function PassLine({ cinema, pass }: { cinema: CinemaView; pass: PassId }) {
   const t = useTranslations();
   const date = useDate();
   const { status, conditions, sourceUrl, checkedOn } = cinema.passes[pass];
   return (
     <span>
-      <span className={status === "accepted" ? "font-semibold text-ink" : ""}>{t(`pass.${status}`, { pass: PASS_NAME[pass] })}</span>
-      {conditions.length > 0 && ` (${conditions.map((c) => t(`passConditions.${c}` as "passConditions.onSiteOnly")).join(", ")})`}
-      {" · "}
-      <a href={sourceUrl} target="_blank" rel="noreferrer" className="underline">
-        {t("cinemas.source", { date: date(checkedOn, { day: "numeric", month: "short" }) })}
+      <a
+        href={sourceUrl}
+        target="_blank"
+        rel="noreferrer"
+        title={t("cinemas.source", { date: date(checkedOn, { day: "numeric", month: "long", year: "numeric" }) })}
+        className={`underline decoration-line underline-offset-2 ${status === "accepted" ? "font-semibold text-ink" : ""}`}
+      >
+        {t(`pass.${status}`, { pass: PASS_NAME[pass] })}
       </a>
+      {conditions.length > 0 && ` (${conditions.map((c) => t(`passConditions.${c}` as "passConditions.onSiteOnly")).join(", ")})`}
     </span>
   );
 }

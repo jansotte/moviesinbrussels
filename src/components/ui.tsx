@@ -49,27 +49,31 @@ export function Toggle(props: { label: ReactNode; on: boolean; onChange: () => v
   );
 }
 
-/** A button opening a panel; closes on Escape or on a click elsewhere. */
-export function Dropdown({ label, active, children }: { label: string; active: boolean; children: ReactNode }) {
+export const RareDot = () => <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-accent" />;
+
+/** A button opening a panel; closes on Escape, or when a click or the focus goes elsewhere. */
+export function Dropdown({ label, count, children }: { label: string; count: number | null; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node))
-        ref.current?.removeAttribute("open");
+      const details = ref.current;
+      if (!details?.open) return;
+      const escaped = e instanceof KeyboardEvent;
+      if (escaped ? e.key !== "Escape" : details.contains(e.target as Node)) return;
+      details.open = false;
+      if (escaped) details.querySelector("summary")?.focus();
     };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
+    const events = ["pointerdown", "focusin", "keydown"];
+    events.forEach((name) => document.addEventListener(name, close));
+    return () => events.forEach((name) => document.removeEventListener(name, close));
   }, []);
   return (
     <details ref={ref} className="sm:relative">
       <summary
-        className={`flex h-11 list-none items-center gap-2 rounded-lg border px-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${active ? "border-ink" : "border-line"}`}
+        className={`flex h-11 list-none items-center gap-2 rounded-lg border px-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${count === null ? "border-line" : "border-ink"}`}
       >
         {label}
+        {count !== null && <strong>{count}</strong>}
         <svg aria-hidden width="10" height="6" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path d="M1 1l4 4 4-4" />
         </svg>

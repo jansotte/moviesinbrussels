@@ -69,6 +69,20 @@ describe("without TMDB", () => {
     ]);
     expect(new Set(ids).size).toBe(1);
   });
+  it("keeps a director's own remake apart, but not a re-release", async () => {
+    const by = (year: number, key: string) => film("cinematek", "The Man Who Knew Too Much", { key, year, directors: ["Alfred Hitchcock"] });
+    const [first, remake] = await idOf([by(1934, "1"), by(1956, "2")]);
+    expect(first).not.toBe(remake);
+    const [old, rerelease] = await idOf([by(1956, "1"), by(new Date().getFullYear(), "2")]);
+    expect(old).toBe(rerelease);
+  });
+  it("does not bridge homonyms through an undated entry, in any order", async () => {
+    const dune = [1984, null, 2021].map((year, i) => film("c", "Dune", { key: `${i}`, year }));
+    for (const order of [[0, 1, 2], [2, 1, 0], [1, 0, 2]]) {
+      const r = await matchFilms(order.map((i) => dune[i]), [], null);
+      expect(r.assignments.get("c\n0")).not.toBe(r.assignments.get("c\n2"));
+    }
+  });
   it("merges through an alternative title", async () => {
     const [a, b] = await idOf([
       film("cinematek", "De verachting", { altTitles: ["Le Mépris"], directors: ["Jean-Luc Godard"] }),
@@ -104,7 +118,7 @@ describe("with TMDB", () => {
   it("survives an override that TMDB no longer knows", async () => {
     const gone: FilmDirectory = { search: async () => [], details: () => Promise.reject(new Error("HTTP 404")) };
     const r = await matchFilms([film("nova", "Fjord")], [{ title: "Fjord", tmdbId: 9 }], gone);
-    expect(r.assignments.size).toBe(1);
+    expect([...r.assignments.values()]).toEqual(["tmdb:9"]);
   });
   it("keeps unmatched shorts visible", async () => {
     const [id] = await idOf([film("nova", "Compil 3")], directory(dune));

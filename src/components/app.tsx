@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { refresh } from "../../app/actions";
-import { noFilters, showsCinema, showsScreening, type Filters } from "@/filters";
+import { brusselsClock, noFilters, showsCinema, showsScreening, type Filters } from "@/filters";
 import { locales } from "@/routing";
 import type { View } from "@/view";
 import { FilmDialog } from "./film-dialog";
@@ -29,15 +29,18 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
 
   useEffect(() => {
     // Read after the first render: the server does not know the remembered filters.
-    const saved = localStorage.getItem(STORAGE_KEY);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (saved) setFilters({ ...noFilters, ...JSON.parse(saved) });
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setFilters({ ...noFilters, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") });
+    } catch {} // Unreadable: start without filters.
+  }, []);
+  useEffect(() => {
     const timer = setInterval(() => setTime(Date.now()), 30_000);
     return () => clearInterval(timer);
   }, []);
 
-  const now = Math.floor((time - view.midnight) / 60_000);
-  const dayIsOver = now >= 1440;
+  const { today, minutes: now } = brusselsClock(time);
+  const dayIsOver = today > view.days[0];
   useEffect(() => {
     if (dayIsOver) router.refresh();
   }, [dayIsOver, router]);
@@ -115,7 +118,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
         >
           {t(refreshing ? "refreshing" : "refresh")}
         </button>
-        <span role="status">{fresh && !refreshing && t("upToDate")}</span>
+        <span role="status">{fresh && !refreshing && t("tooRecent")}</span>
         <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer" className="max-w-prose">
           {t("tmdb")}
         </a>

@@ -45,3 +45,10 @@ export function lanes(blocks: { start: number; end: number }[]): number[] {
 
 export const clock = (minutes: number) =>
   `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+/** Day and minutes since midnight on a Brussels clock. */
+export function brusselsClock(time: number): { today: string; minutes: number } {
+  const [today, hhmm] = new Date(time).toLocaleString("sv-SE", { timeZone: "Europe/Brussels" }).split(" ");
+  const [h, m] = hhmm.split(":").map(Number);
+  return { today, minutes: h * 60 + m };
+}

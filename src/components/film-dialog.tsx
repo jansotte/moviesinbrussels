@@ -19,8 +19,13 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
   const date = useDate();
   const describe = useDescribe();
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
-  useEffect(() => ref.current?.scrollTo(0, 0), [filmId]);
+  // Braces matter: Chrome's scrollTo returns a promise, which React would take for a cleanup function.
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  useEffect(() => {
+    ref.current?.scrollTo(0, 0);
+  }, [filmId]);
 
   const film = view.films[filmId];
   const cinemaOf = new Map(view.cinemas.map((c) => [c.id, c]));
@@ -37,7 +42,7 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
         <button
           aria-label={t("close")}
           onClick={() => ref.current?.close()}
-          className="float-right grid size-11 place-items-center rounded-lg bg-panel"
+          className="sticky top-4 float-right grid size-11 place-items-center rounded-lg bg-panel"
         >
           <svg aria-hidden width="14" height="14" stroke="currentColor" strokeWidth="2">
             <path d="M1 1l12 12M13 1L1 13" />
