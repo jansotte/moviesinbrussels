@@ -87,11 +87,11 @@ export function highlights(days: ShowingView[][], films: View["films"], count = 
   return chosen;
 }
 
-/** The films on the back of the printed programme: rare, the only screenings first, on as many different days as possible. */
-export function printed({ showings, films }: Pick<View, "showings" | "films">, count = 4): ShowingView[] {
+/** The films on the back of the printed programme, among the coming screenings: rare, the week's only screenings first, on as many different days as possible. */
+export function printed(coming: ShowingView[], { showings, films }: Pick<View, "showings" | "films">, count = 4): ShowingView[] {
   const chosen: ShowingView[] = [];
   const cost = (s: ShowingView) => (isOnlyOne(s, { showings, films }) ? 0 : count) + chosen.filter((c) => c.day === s.day).length;
-  let left = showings.filter((s) => {
+  let left = coming.filter((s) => {
     const film = films[s.filmIds[0]];
     return s.release === "rare" && s.filmIds.length === 1 && film.poster && film.synopsis && (film.runtime ?? 0) >= 30;
   });

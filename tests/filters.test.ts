@@ -69,10 +69,13 @@ it("prints rare films with a poster and a text, the only screenings first, on di
   const known = { a: film(1960), b: film(1961), c: film(1962), fresh: film(2026), bare: film(1950, { poster: null }) } as unknown as View["films"];
   const at = (id: string, day: string, more = {}) => showing({ filmIds: [id], day, start: 600, ...more });
   const showings = [at("fresh", "2026-12-29"), at("a", "2026-12-29"), at("b", "2026-12-29"), at("bare", "2026-12-30"), at("c", "2026-12-31"), at("c", "2026-12-31", { release: "wide" })];
-  const ids = (count?: number) => printed({ showings, films: known }, count).map((s) => s.filmIds[0]);
+  const ids = (count?: number) => printed(showings, { showings, films: known }, count).map((s) => s.filmIds[0]);
   expect(ids(1)).toEqual(["a"]);
   expect(ids()).toEqual(["a", "b", "fresh", "c"]);
-  expect(printed({ showings: [at("a", "2026-12-29"), at("b", "2026-12-29"), at("c", "2026-12-31")], films: known }, 2).map((s) => s.filmIds[0])).toEqual(["a", "c"]);
+  const spread = [at("a", "2026-12-29"), at("b", "2026-12-29"), at("c", "2026-12-31")];
+  expect(printed(spread, { showings: spread, films: known }, 2).map((s) => s.filmIds[0])).toEqual(["a", "c"]);
+  // "a" was also shown earlier today: not its only screening.
+  expect(printed(spread, { showings: [...spread, at("a", "2026-12-29")], films: known }, 1).map((s) => s.filmIds[0])).toEqual(["b"]);
 });
 
 it("puts favourites first, in the chosen order", () => {

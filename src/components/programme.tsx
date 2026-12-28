@@ -73,7 +73,7 @@ function Back({ view, now }: { view: View; now: number }) {
   const t = useTranslations();
   const date = useDate();
   const coming = view.showings.filter((s) => s.day !== view.days[0] || !missed(s, now));
-  const chosen = printed({ showings: coming, films: view.films });
+  const chosen = printed(coming, view);
   if (chosen.length === 0) return null;
   return (
     <div className="grid break-before-page grid-cols-4">

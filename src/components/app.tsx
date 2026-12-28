@@ -69,11 +69,16 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
     scrollTo(0, 0);
   };
   const print = async () => {
+    if (printing) return; // Still waiting for the posters.
     flushSync(() => setPrinting(true));
-    await Promise.allSettled([...document.querySelectorAll<HTMLImageElement>("[data-print] img")].map((img) => img.decode()));
+    const posters = [...document.querySelectorAll<HTMLImageElement>("[data-print] img")].map((img) => img.decode());
+    await Promise.race([Promise.allSettled(posters), new Promise((resolve) => setTimeout(resolve, 5000))]);
     window.print();
     // Back to the page at the next click or key: "afterprint" comes too early on iPhones.
-    for (const event of ["pointerdown", "keydown"]) addEventListener(event, () => setPrinting(false), { once: true });
+    const back = new AbortController();
+    for (const event of ["pointerdown", "keydown"]) {
+      addEventListener(event, () => (back.abort(), setPrinting(false)), { signal: back.signal });
+    }
   };
   const shared = { view, day, cinemas, showings, now: isToday ? now : null, onSelect: setFilmId };
 
