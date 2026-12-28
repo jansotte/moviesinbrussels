@@ -53,8 +53,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
 
   const updatedAt = view.cinemas.map((c) => c.updatedAt ?? "").toSorted().at(-1);
   const day = view.days.includes(chosenDay) ? chosenDay : view.days[0];
-  const ordered = inOrder(view.cinemas, filters.favourites);
-  const cinemas = ordered.filter((c) => showsCinema(c, filters));
+  const cinemas = inOrder(view.cinemas, filters.favourites).filter((c) => showsCinema(c, filters));
   const cinemaOf = new Map(view.cinemas.map((c) => [c.id, c]));
   const active = page === "picks" ? { ...filters, release: noFilters.release } : filters;
   const showings = view.showings.filter((s) => s.day === day && showsScreening(s, cinemaOf.get(s.cinemaId)!, active));
@@ -105,7 +104,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
             label: i === 0 ? t("today") : date(d, { weekday: "short", day: "numeric" }),
           }))}
         />
-        <FilterBar cinemas={ordered} filters={filters} onChange={changeFilters} showRelease={page === "timetable"} />
+        <FilterBar cinemas={view.cinemas} filters={filters} onChange={changeFilters} showRelease={page === "timetable"} />
       </div>
       <main>
         {page === "picks" ? (

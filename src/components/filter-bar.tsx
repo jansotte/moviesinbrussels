@@ -132,22 +132,18 @@ function Conditions({ cinema }: { cinema: CinemaView }) {
   return <p className="mt-1 text-xs text-mute first-letter:uppercase">{conditions.map((c) => t(c as "onSiteOnly")).join(", ")}</p>;
 }
 
-/** A star that puts the cinema first, and an arrow to move it up among the favourites. */
+/** A star that puts the cinema first in the timetable, its position there, and an arrow to move it up. */
 function Favourite(props: { cinema: CinemaView; favourites: string[]; onChange: (favourites: string[]) => void }) {
   const { cinema, favourites, onChange } = props;
   const t = useTranslations("cinemas");
   const position = favourites.indexOf(cinema.id);
-  const change = (button: HTMLElement, next: string[]) => {
-    onChange(next);
-    requestAnimationFrame(() => button.focus()); // The browser drops the focus of a row that moves.
-  };
   const look = "grid size-9 shrink-0 place-items-center rounded-lg hover:bg-panel";
   return (
-    <span className="-my-2 ml-auto flex">
+    <span className="-my-2 ml-auto flex items-center">
       {position > 0 && (
         <button
           aria-label={t("moveUp", { cinema: cinema.name })}
-          onClick={(e) => change(e.currentTarget, favourites.with(position, favourites[position - 1]).with(position - 1, cinema.id))}
+          onClick={() => onChange(favourites.with(position, favourites[position - 1]).with(position - 1, cinema.id))}
           className={look}
         >
           <svg aria-hidden width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -155,10 +151,11 @@ function Favourite(props: { cinema: CinemaView; favourites: string[]; onChange: 
           </svg>
         </button>
       )}
+      {position >= 0 && <span className="text-sm font-semibold">{position + 1}</span>}
       <button
         aria-label={t("favourite", { cinema: cinema.name })}
         aria-pressed={position >= 0}
-        onClick={(e) => change(e.currentTarget, flip(favourites, cinema.id))}
+        onClick={() => onChange(flip(favourites, cinema.id))}
         className={look}
       >
         <svg aria-hidden width="20" height="20" stroke="currentColor" strokeWidth="1.3" fill={position < 0 ? "none" : "currentColor"}>
