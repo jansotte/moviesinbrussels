@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brusselsClock, clock, lanes, noFilters, showsScreening, type Filters } from "../src/filters";
+import { brusselsClock, clock, inOrder, lanes, noFilters, showsScreening, type Filters } from "../src/filters";
 import type { CinemaView, ShowingView } from "../src/view";
 
 const cinema = (cineville: string, ugc: string) =>
@@ -27,6 +27,12 @@ describe("filters", () => {
     expect(shows({ audio: ["original"] }, showing({ audio: "unknown", subtitles: null }))).toBe(false);
     expect(shows({ audio: ["fr"] }, showing({ audio: "silent" }))).toBe(true);
   });
+});
+
+it("puts favourites first, in the chosen order", () => {
+  const ids = (favourites: string[]) => inOrder([{ id: "a" }, { id: "b" }, { id: "c" }], favourites).map((c) => c.id);
+  expect(ids([])).toEqual(["a", "b", "c"]);
+  expect(ids(["c", "b"])).toEqual(["c", "b", "a"]);
 });
 
 it("reads the Brussels clock through daylight saving", () => {

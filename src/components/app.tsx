@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { refresh } from "../../app/actions";
-import { brusselsClock, noFilters, showsCinema, showsScreening, type Filters } from "@/filters";
+import { brusselsClock, inOrder, noFilters, showsCinema, showsScreening, type Filters } from "@/filters";
 import { locales } from "@/routing";
 import type { View } from "@/view";
 import { FilmDialog } from "./film-dialog";
@@ -53,7 +53,8 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
 
   const updatedAt = view.cinemas.map((c) => c.updatedAt ?? "").toSorted().at(-1);
   const day = view.days.includes(chosenDay) ? chosenDay : view.days[0];
-  const cinemas = view.cinemas.filter((c) => showsCinema(c, filters));
+  const ordered = inOrder(view.cinemas, filters.favourites);
+  const cinemas = ordered.filter((c) => showsCinema(c, filters));
   const cinemaOf = new Map(view.cinemas.map((c) => [c.id, c]));
   const active = page === "picks" ? { ...filters, release: noFilters.release } : filters;
   const showings = view.showings.filter((s) => s.day === day && showsScreening(s, cinemaOf.get(s.cinemaId)!, active));
@@ -104,7 +105,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
             label: i === 0 ? t("today") : date(d, { weekday: "short", day: "numeric" }),
           }))}
         />
-        <FilterBar cinemas={view.cinemas} filters={filters} onChange={changeFilters} showRelease={page === "timetable"} />
+        <FilterBar cinemas={ordered} filters={filters} onChange={changeFilters} showRelease={page === "timetable"} />
       </div>
       <main>
         {page === "picks" ? (
@@ -129,7 +130,9 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
           {t(refreshing ? "refreshing" : "refresh")}
         </button>
         <span role="status">{fresh && !refreshing && t("tooRecent")}</span>
-        <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer" className="max-w-prose">
+        <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer" className="flex items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG */}
+          <img src="/tmdb.svg" alt="" className="h-3" />
           {t("tmdb")}
         </a>
       </footer>

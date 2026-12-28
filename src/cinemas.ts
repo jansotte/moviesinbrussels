@@ -32,7 +32,7 @@ const pass = (status: PassStatus, sourceUrl: string, ...conditions: string[]): P
 const notListed = { cineville: pass("not_accepted", CINEVILLE_LIST), ugc_unlimited: pass("not_accepted", UGC_LIST) };
 const ugcPasses = {
   cineville: notListed.cineville,
-  ugc_unlimited: pass("accepted", UGC_LIST, "weekdayWeekendCards"),
+  ugc_unlimited: pass("accepted", UGC_LIST),
 };
 
 export const cinemas: Cinema[] = [
@@ -116,12 +116,7 @@ export const cinemas: Cinema[] = [
     website: "https://www.cinema-palace.be/",
     weekly: true,
     passes: {
-      cineville: pass(
-        "accepted",
-        "https://www.cinema-palace.be/lieu/les-infos-pratiques/",
-        "boxOffice90Minutes",
-        "someScreeningsExcluded",
-      ),
+      cineville: pass("accepted", "https://www.cinema-palace.be/lieu/les-infos-pratiques/", "someScreeningsExcluded"),
       ugc_unlimited: notListed.ugc_unlimited,
     },
   },
@@ -131,7 +126,7 @@ export const cinemas: Cinema[] = [
     website: "https://www.cinemaritcs.be/",
     weekly: false,
     passes: {
-      cineville: pass("accepted", "https://www.cinemaritcs.be/info/ticket-info/", "freeReservation"),
+      cineville: pass("accepted", "https://www.cinemaritcs.be/info/ticket-info/"),
       ugc_unlimited: notListed.ugc_unlimited,
     },
   },

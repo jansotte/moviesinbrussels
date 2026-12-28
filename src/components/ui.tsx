@@ -50,6 +50,9 @@ export function Toggle(props: { label: ReactNode; on: boolean; onChange: () => v
   );
 }
 
+/** 20 x 20. */
+export const STAR = "M10 1.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.1 4.7 18l1.1-6L1.4 7.8l6-.8z";
+
 export const RareDot = () => <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-accent" />;
 
 /** A button opening a panel; closes on Escape, or when a click or the focus goes elsewhere. */

@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { normaliseTitle } from "@/match/normalise";
 import type { View } from "@/view";
+import { Poster } from "./picks";
 
 /** Films still to come this week, listed while typing, whatever the active filters. */
 export function Search({ view, now, onSelect }: { view: View; now: number; onSelect: (filmId: string) => void }) {
@@ -48,10 +49,15 @@ export function Search({ view, now, onSelect }: { view: View; now: number; onSel
                 input.current?.focus(); // Where the focus returns when the film closes.
                 onSelect(f.id);
               }}
-              className="grid w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-panel"
+              className="flex w-full items-center gap-3 rounded-lg p-2 text-left text-sm hover:bg-panel"
             >
-              <span className="font-semibold">{f.title}</span>
-              <span className="text-xs text-mute">{[f.directors.join(", "), f.year].filter(Boolean).join(", ")}</span>
+              <span className="h-15 w-10 shrink-0 overflow-hidden rounded bg-block">
+                <Poster src={f.poster} className="w-full" />
+              </span>
+              <span className="grid">
+                <span className="font-semibold">{f.title}</span>
+                <span className="text-xs text-mute">{[f.directors.join(", "), f.year].filter(Boolean).join(", ")}</span>
+              </span>
             </button>
           ))}
         </div>

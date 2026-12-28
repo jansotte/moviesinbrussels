@@ -29,7 +29,9 @@
     "label": "Cinema’s",
     "all": "Alle",
     "accepts": "Aanvaardt {pass}",
-    "source": "Bron, nagekeken op {date}"
+    "source": "Bron, nagekeken op {date}",
+    "favourite": "Favoriet: {cinema}",
+    "moveUp": "{cinema} omhoog"
   },
   "version": {
     "label": "Versie",
@@ -51,14 +53,11 @@
     "unknown": "{pass}: niet bevestigd"
   },
   "passConditions": {
-    "weekdayWeekendCards": "afhankelijk van de formule, week of weekend",
     "noAdvanceBooking": "geen reservatie vooraf",
-    "someScreeningsExcluded": "sommige voorstellingen uitgesloten",
-    "belgianCardOnly": "enkel Belgische kaart",
+    "someScreeningsExcluded": "sommige voorstellingen uitgesloten met Cineville",
+    "belgianCardOnly": "alleen Belgische UGC-kaart",
     "onSiteOnly": "enkel ter plaatse",
-    "noCompanionRate": "geen tarief voor begeleiders",
-    "boxOffice90Minutes": "kassa open 90 min voor de voorstelling",
-    "freeReservation": "gratis reservatie"
+    "noCompanionRate": "geen tarief voor begeleiders"
   },
   "tag": {
     "preview": "Avant-première",

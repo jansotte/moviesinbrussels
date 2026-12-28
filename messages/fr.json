@@ -29,7 +29,9 @@
     "label": "Cinémas",
     "all": "Tous",
     "accepts": "Accepte {pass}",
-    "source": "Source, vérifiée le {date}"
+    "source": "Source, vérifiée le {date}",
+    "favourite": "Favori : {cinema}",
+    "moveUp": "Monter {cinema}"
   },
   "version": {
     "label": "Version",
@@ -51,14 +53,11 @@
     "unknown": "{pass} : non confirmé"
   },
   "passConditions": {
-    "weekdayWeekendCards": "selon la formule, semaine ou week-end",
     "noAdvanceBooking": "pas de réservation à l’avance",
-    "someScreeningsExcluded": "certaines séances exclues",
-    "belgianCardOnly": "carte belge uniquement",
+    "someScreeningsExcluded": "certaines séances exclues avec Cineville",
+    "belgianCardOnly": "carte UGC belge uniquement",
     "onSiteOnly": "sur place uniquement",
-    "noCompanionRate": "pas de tarif accompagnant",
-    "boxOffice90Minutes": "caisse ouverte 90 min avant la séance",
-    "freeReservation": "réservation gratuite"
+    "noCompanionRate": "pas de tarif accompagnant"
   },
   "tag": {
     "preview": "Avant-première",

@@ -9,15 +9,23 @@ export interface Filters {
   release: "all" | "wide" | "rare";
   /** Excluded rather than included, so that a cinema added later shows up. */
   hidden: string[];
+  /** Shown first, in this order. */
+  favourites: string[];
   /** Cinemas accepting any of these passes; empty means no condition. */
   passes: PassId[];
   audio: string[];
   subtitles: string[];
 }
 
-export const noFilters: Filters = { release: "all", hidden: [], passes: [], audio: [], subtitles: [] };
+export const noFilters: Filters = { release: "all", hidden: [], favourites: [], passes: [], audio: [], subtitles: [] };
 
 export const accepts = (c: CinemaView, pass: PassId) => c.passes[pass].status === "accepted";
+
+/** Favourites first, the others in their usual order. */
+export function inOrder<T extends { id: string }>(cinemas: T[], favourites: string[]): T[] {
+  const rank = ({ id }: T) => (favourites.includes(id) ? favourites.indexOf(id) : favourites.length);
+  return cinemas.toSorted((a, b) => rank(a) - rank(b));
+}
 
 export const showsCinema = (c: CinemaView, f: Filters) =>
   !f.hidden.includes(c.id) && (f.passes.length === 0 || f.passes.some((p) => accepts(c, p)));

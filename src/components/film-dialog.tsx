@@ -4,7 +4,7 @@ import { clock } from "@/filters";
 import type { FilmInfo } from "@/db/schema";
 import type { View } from "@/view";
 import { Poster } from "./picks";
-import { Passes, REGION, useDate, useDescribe } from "./ui";
+import { Passes, REGION, STAR, useDate, useDescribe } from "./ui";
 
 interface Props {
   view: View;
@@ -136,8 +136,6 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
     </dialog>
   );
 }
-
-const STAR = "M10 1.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.1 4.7 18l1.1-6L1.4 7.8l6-.8z";
 
 /** Five stars filled to a tenth of a star, and the number of votes, linked to TMDB. */
 function Rating({ info, rating }: { info: FilmInfo; rating: number }) {
