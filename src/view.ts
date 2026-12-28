@@ -21,6 +21,7 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
           runtime: f.runtime,
           synopsis: own ?? f.synopsisEn ?? f.synopsisFr,
           poster: f.posterPath && POSTER + f.posterPath,
+          more: f.more,
           release: f.release,
         },
       ];

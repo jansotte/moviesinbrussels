@@ -1,6 +1,16 @@
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** Canonical films, one row per film whatever the number of cinemas. */
+/** What the "More info" section shows, from TMDB. */
+export interface FilmInfo {
+  cast: { name: string; character: string }[];
+  /** Out of 10; null when nobody has voted yet. */
+  rating: number | null;
+  votes: number;
+  countries: string[];
+  links: { name: string; url: string }[];
+}
+
 export const film = sqliteTable("film", {
   /** "tmdb:123" when matched, else "local:..." built from title and director. */
   id: text("id").primaryKey(),
@@ -18,6 +28,7 @@ export const film = sqliteTable("film", {
   synopsisNl: text("synopsis_nl"),
   synopsisEn: text("synopsis_en"),
   posterPath: text("poster_path"),
+  more: text("more", { mode: "json" }).$type<FilmInfo>(),
 });
 
 /** A film as one cinema describes it, and the canonical film it was matched to. */

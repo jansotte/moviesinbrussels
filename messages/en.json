@@ -72,5 +72,9 @@
     "not_published": "Programme not published yet",
     "failed": "Update failed",
     "not_covered": "Cinema not covered yet"
+  },
+  "more": {
+    "label": "More info",
+    "votes": "on TMDB, {count, plural, one {# vote} other {# votes}}"
   }
 }

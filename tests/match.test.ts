@@ -10,7 +10,8 @@ const film = (cinemaId: string, title: string, extra: Partial<FilmToMatch> = {})
 const details = (id: number, title: string, original: string, director: string, year: number): TmdbDetails => ({
   id, title, original_title: original, original_language: "en", release_date: `${year}-01-01`, runtime: 100,
   overview: "", poster_path: null, alternative_titles: { titles: [] },
-  credits: { crew: [{ job: "Director", name: director }] },
+  vote_average: 7.4, vote_count: 12, imdb_id: "tt1", production_countries: [{ iso_3166_1: "BE" }],
+  credits: { cast: [{ name: "An Actor", character: "A Role" }], crew: [{ job: "Director", name: director }] },
   translations: { translations: [{ iso_639_1: "nl", iso_3166_1: "NL", data: { title: "", overview: "Korte inhoud" } }] },
 });
 const directory = (...known: TmdbDetails[]): FilmDirectory => ({
@@ -114,6 +115,16 @@ describe("with TMDB", () => {
     const eager: FilmDirectory = { search: async () => [other], details: async () => other };
     const [id] = await idOf([film("nova", "Dune", { directors: ["Denis Villeneuve"] })], eager);
     expect(id).toMatch(/^local:/);
+  });
+  it("keeps cast, rating and links for the film page", async () => {
+    const dune = details(1, "Dune", "Dune", "Denis Villeneuve", 2021);
+    const r = await matchFilms([film("nova", "Dune", { directors: ["Denis Villeneuve"] })], [], directory(dune));
+    expect(r.films.get("tmdb:1")!.more).toMatchObject({
+      cast: [{ name: "An Actor", character: "A Role" }],
+      rating: 7.4,
+      countries: ["BE"],
+      links: [{ url: "https://www.imdb.com/title/tt1/" }, { name: "Letterboxd" }, { name: "TMDB" }],
+    });
   });
   it("survives an override that TMDB no longer knows", async () => {
     const gone: FilmDirectory = { search: async () => [], details: () => Promise.reject(new Error("HTTP 404")) };

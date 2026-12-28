@@ -1,9 +1,10 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { clock } from "@/filters";
+import type { FilmInfo } from "@/db/schema";
 import type { View } from "@/view";
 import { Poster } from "./picks";
-import { Passes, useDate, useDescribe } from "./ui";
+import { Passes, REGION, useDate, useDescribe } from "./ui";
 
 interface Props {
   view: View;
@@ -61,6 +62,7 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
           </div>
         </div>
         {film.synopsis && <p className="mt-4 text-sm leading-relaxed text-mute">{film.synopsis}</p>}
+        {film.more && <MoreInfo key={filmId} info={film.more} />}
         {view.days.map((day) => {
           const rows = Map.groupBy(
             showings.filter((s) => s.day === day),
@@ -119,5 +121,43 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
         })}
       </div>
     </dialog>
+  );
+}
+
+function MoreInfo({ info }: { info: FilmInfo }) {
+  const t = useTranslations("more");
+  const region = REGION[useLocale()];
+  const countries = new Intl.DisplayNames(region, { type: "region" });
+  return (
+    <details className="mt-4 text-sm">
+      <summary className="inline-flex h-11 list-none items-center rounded-lg border border-line px-3 font-medium [&::-webkit-details-marker]:hidden">
+        {t("label")}
+      </summary>
+      <div className="mt-3 grid gap-3 text-mute">
+        {info.rating !== null && (
+          <p>
+            <strong className="text-base text-ink">{info.rating.toLocaleString(region, { maximumFractionDigits: 1 })}/10</strong>{" "}
+            {t("votes", { count: info.votes })}
+          </p>
+        )}
+        {info.cast.length > 0 && (
+          <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+            {info.cast.map(({ name, character }) => (
+              <li key={`${name} ${character}`}>
+                <span className="font-semibold text-ink">{name}</span> {character}
+              </li>
+            ))}
+          </ul>
+        )}
+        {info.countries.length > 0 && <p>{info.countries.map((c) => countries.of(c)).join(", ")}</p>}
+        <p className="flex gap-4">
+          {info.links.map(({ name, url }) => (
+            <a key={name} href={url} target="_blank" rel="noreferrer" className="py-2 underline underline-offset-2">
+              {name}
+            </a>
+          ))}
+        </p>
+      </div>
+    </details>
   );
 }

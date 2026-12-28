@@ -5,7 +5,7 @@ import type { CinemaView, ShowingView } from "@/view";
 
 export const PASS_NAME = { cineville: "Cineville", ugc_unlimited: "UGC Unlimited" };
 
-const REGION = { fr: "fr-BE", nl: "nl-BE", en: "en-GB" };
+export const REGION = { fr: "fr-BE", nl: "nl-BE", en: "en-GB" };
 
 /** Formats a day or an instant the Belgian way, in the page's language. */
 export function useDate() {

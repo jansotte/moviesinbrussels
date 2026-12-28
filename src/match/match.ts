@@ -1,3 +1,4 @@
+import type { FilmInfo } from "../db/schema";
 import { cleanTitle, normaliseTitle, sharesDirector, titleSimilarity } from "./normalise";
 import type { FilmDirectory, TmdbDetails } from "./tmdb";
 
@@ -27,6 +28,7 @@ export interface MatchedFilm {
   synopsisNl: string | null;
   synopsisEn: string | null;
   posterPath: string | null;
+  more: FilmInfo | null;
 }
 
 /** One line of config/film-overrides.json. */
@@ -110,6 +112,17 @@ function fromTmdb(d: TmdbDetails): MatchedFilm {
     synopsisNl: nl.overview,
     synopsisEn: en.overview ?? d.overview ?? null,
     posterPath: d.poster_path ?? null,
+    more: {
+      cast: d.credits.cast.slice(0, 8).map((c) => ({ name: c.name, character: c.character ?? "" })),
+      rating: d.vote_count ? d.vote_average : null,
+      votes: d.vote_count,
+      countries: d.production_countries.map((c) => c.iso_3166_1),
+      links: [
+        ...(d.imdb_id ? [{ name: "IMDb", url: `https://www.imdb.com/title/${d.imdb_id}/` }] : []),
+        { name: "Letterboxd", url: `https://letterboxd.com/tmdb/${d.id}` },
+        { name: "TMDB", url: `https://www.themoviedb.org/movie/${d.id}` },
+      ],
+    },
   };
 }
 
@@ -134,6 +147,7 @@ export function localFilm(group: FilmToMatch[]): MatchedFilm {
     synopsisNl: null,
     synopsisEn: null,
     posterPath: null,
+    more: null,
   };
 }
 

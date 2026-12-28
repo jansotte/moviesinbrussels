@@ -72,5 +72,9 @@
     "not_published": "Programma nog niet gepubliceerd",
     "failed": "Update mislukt",
     "not_covered": "Cinema nog niet opgenomen"
+  },
+  "more": {
+    "label": "Meer info",
+    "votes": "op TMDB, {count, plural, one {# stem} other {# stemmen}}"
   }
 }

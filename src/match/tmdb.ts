@@ -22,7 +22,14 @@ const detailsSchema = z.object({
   runtime: z.number().nullish(),
   overview: z.string().nullish(),
   poster_path: z.string().nullish(),
-  credits: z.object({ crew: z.array(z.object({ job: z.string(), name: z.string() })) }),
+  vote_average: z.number(),
+  vote_count: z.number(),
+  imdb_id: z.string().nullish(),
+  production_countries: z.array(z.object({ iso_3166_1: z.string() })),
+  credits: z.object({
+    cast: z.array(z.object({ name: z.string(), character: z.string().nullish() })),
+    crew: z.array(z.object({ job: z.string(), name: z.string() })),
+  }),
   alternative_titles: z.object({ titles: z.array(z.object({ title: z.string() })) }),
   translations: z.object({
     translations: z.array(
@@ -68,6 +75,6 @@ export function tmdb(db: Db, key: string): FilmDirectory {
         await get(`/search/movie?${new URLSearchParams({ query: title, language: "fr-FR", include_adult: "false" })}`, 3),
       ).results,
     details: async (id) =>
-      detailsSchema.parse(await get(`/movie/${id}?append_to_response=credits,translations,alternative_titles`, 30)),
+      detailsSchema.parse(await get(`/movie/${id}?append_to_response=credits,translations,alternative_titles`, 7)),
   };
 }
