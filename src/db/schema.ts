@@ -1,7 +1,6 @@
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-/** Canonical films, one row per film whatever the number of cinemas. */
-/** What the "More info" section shows, from TMDB. */
+/** Ratings, cast and links, from TMDB. */
 export interface FilmInfo {
   cast: { name: string; character: string }[];
   /** Out of 10; null when nobody has voted yet. */
@@ -11,6 +10,13 @@ export interface FilmInfo {
   links: { name: string; url: string }[];
 }
 
+/** The title as drawn on the film's poster: an image on TMDB, and its width divided by its height. */
+export interface Lettering {
+  path: string;
+  ratio: number;
+}
+
+/** Canonical films, one row per film whatever the number of cinemas. */
 export const film = sqliteTable("film", {
   /** "tmdb:123" when matched, else "local:..." built from title and director. */
   id: text("id").primaryKey(),
@@ -28,6 +34,12 @@ export const film = sqliteTable("film", {
   synopsisNl: text("synopsis_nl"),
   synopsisEn: text("synopsis_en"),
   posterPath: text("poster_path"),
+  /** The poster's main colour, "#rrggbb". */
+  colour: text("colour"),
+  /** TMDB genre numbers. */
+  genres: text("genres", { mode: "json" }).$type<number[]>(),
+  /** By language. */
+  lettering: text("lettering", { mode: "json" }).$type<Record<string, Lettering>>(),
   more: text("more", { mode: "json" }).$type<FilmInfo>(),
 });
 

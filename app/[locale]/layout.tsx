@@ -2,12 +2,13 @@ import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { Instrument_Sans } from "next/font/google";
+import { Anybody, Archivo } from "next/font/google";
 import { notFound } from "next/navigation";
 import { routing } from "@/routing";
 import "../globals.css";
 
-const instrument = Instrument_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-instrument" });
+const anybody = Anybody({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-anybody" });
+const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-archivo" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
@@ -15,8 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fff" },
-    { media: "(prefers-color-scheme: dark)", color: "#141416" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f4ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#131211" },
   ],
 };
 
@@ -24,7 +25,7 @@ export default async function Layout({ children, params }: LayoutProps<"/[locale
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   return (
-    <html lang={locale} className={instrument.variable}>
+    <html lang={locale} className={`${anybody.variable} ${archivo.variable}`}>
       <body>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <Analytics />

@@ -1,8 +1,8 @@
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { PassId, PassStatus } from "@/cinemas";
 import { PASSES } from "@/filters";
-import type { CinemaView, ShowingView } from "@/view";
+import type { CinemaView, FilmView, ShowingView, View } from "@/view";
 
 export const PASS_NAME = { cineville: "Cineville", ugc_unlimited: "UGC Unlimited" };
 
@@ -15,48 +15,25 @@ export function useDate() {
     new Intl.DateTimeFormat(locale, { timeZone: "Europe/Brussels", ...options }).format(new Date(date));
 }
 
-/** Exclusive choice. */
-export function Segments<T extends string>(props: {
-  label: string;
-  options: { value: T; label: ReactNode }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={props.label} className="flex max-w-full gap-0.5 overflow-x-auto rounded-xl bg-panel p-1">
-      {props.options.map(({ value, label }) => (
-        <button
-          key={value}
-          aria-pressed={value === props.value}
-          onClick={() => props.onChange(value)}
-          className="h-9 shrink-0 rounded-lg px-3 text-sm font-medium whitespace-nowrap aria-pressed:bg-ink aria-pressed:text-bg"
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
+/** One colour per day of the week, from Sunday. */
+const DAY_COLOURS = ["#c6e04b", "#7fd6c2", "#ff6b4a", "#ffc928", "#8fc7ff", "#ff9fcb", "#b9a5ff"];
+export const dayColour = (day: string) => DAY_COLOURS[new Date(day).getUTCDay()];
 
-export function Toggle(props: { label: ReactNode; on: boolean; onChange: () => void }) {
-  return (
-    <button
-      aria-pressed={props.on}
-      onClick={props.onChange}
-      className="h-9 justify-self-start rounded-lg border border-line px-3 text-sm font-medium aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg"
-    >
-      {props.label}
-    </button>
-  );
-}
+/** The film's colour and the ink to write on it, as CSS variables. */
+export const filmColours = (film: FilmView) =>
+  ({ "--film": film.colour, "--on-film": film.ink === "dark" ? "#141210" : "#fff" }) as CSSProperties;
 
 /** 20 x 20. */
 export const STAR = "M10 1.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.1 4.7 18l1.1-6L1.4 7.8l6-.8z";
 
-export const RareDot = () => <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-accent" />;
+export function Poster({ src, className, alt = "" }: { src: string | null; className: string; alt?: string }) {
+  if (!src) return null;
+  // eslint-disable-next-line @next/next/no-img-element -- TMDB already serves the right size
+  return <img src={src} alt={alt} loading="lazy" className={`shrink-0 object-cover ${className}`} />;
+}
 
 /** A button opening a panel; closes on Escape, or when a click or the focus goes elsewhere. */
-export function Dropdown({ label, count, children }: { label: string; count: number | null; children: ReactNode }) {
+export function Dropdown(props: { label: ReactNode; className: string; panel: string; onOpen?: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
@@ -72,18 +49,15 @@ export function Dropdown({ label, count, children }: { label: string; count: num
     return () => events.forEach((name) => document.removeEventListener(name, close));
   }, []);
   return (
-    <details ref={ref} className="sm:relative">
-      <summary
-        className={`flex h-11 list-none items-center gap-2 rounded-lg border px-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${count === null ? "border-line" : "border-ink"}`}
-      >
-        {label}
-        {count !== null && <strong>{count}</strong>}
-        <svg aria-hidden width="10" height="6" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="M1 1l4 4 4-4" />
-        </svg>
+    <details ref={ref} className="group min-w-0 lg:relative" onToggle={(e) => e.currentTarget.open && props.onOpen?.()}>
+      <summary className={`flex h-11 list-none items-center group-open:bg-accent group-open:text-dark [&::-webkit-details-marker]:hidden ${props.className}`}>
+        {props.label}
       </summary>
-      <div className="absolute inset-x-4 z-20 mt-2 max-h-[70vh] overflow-y-auto rounded-xl border border-line bg-bg p-4 shadow-lg sm:inset-x-auto sm:left-0 sm:w-96">
-        {children}
+      {/* On a phone, everything under the header, 158 px high in app.tsx. */}
+      <div
+        className={`z-30 border-ink bg-bg text-ink max-lg:fixed max-lg:inset-x-0 max-lg:top-[158px] max-lg:bottom-0 max-lg:flex max-lg:flex-col max-lg:border-t-3 lg:absolute lg:top-[47px] lg:max-h-[75vh] lg:overflow-y-auto lg:border-3 ${props.panel}`}
+      >
+        {props.children}
       </div>
     </details>
   );
@@ -94,16 +68,16 @@ export function PassLogo({ pass, status }: { pass: PassId; status: PassStatus })
   const label = useTranslations("pass")(status, { pass: PASS_NAME[pass] });
   return (
     <span title={label} className="inline-flex shrink-0 items-center gap-0.5">
-      {/* eslint-disable-next-line @next/next/no-img-element -- a 6 KB file */}
-      <img
-        src={`/passes/${pass === "cineville" ? "cineville" : "ugc-unlimited"}.png`}
-        alt={label}
-        className={`h-5 w-auto rounded ${status === "accepted" ? "" : "opacity-30 grayscale dark:opacity-50"}`}
-      />
+      <PassImage pass={pass} label={label} className={`h-5 ${status === "accepted" ? "" : "opacity-40 grayscale dark:opacity-50"}`} />
       {status === "unknown" && "?"}
     </span>
   );
 }
+
+export const PassImage = ({ pass, label, className }: { pass: PassId; label: string; className: string }) => (
+  // eslint-disable-next-line @next/next/no-img-element -- a 6 KB file
+  <img src={`/passes/${pass === "cineville" ? "cineville" : "ugc-unlimited"}.png`} alt={label} className={`w-auto rounded ${className}`} />
+);
 
 /** Both passes, always. */
 export function Passes({ cinema, exceptions = [] }: { cinema: CinemaView; exceptions?: string[] }) {
@@ -115,6 +89,8 @@ export function Passes({ cinema, exceptions = [] }: { cinema: CinemaView; except
     </span>
   );
 }
+
+export const titleOf = (s: ShowingView, films: View["films"]) => s.filmIds.map((id) => films[id].title).join(" + ");
 
 /** "VO st FR/NL · Classics" */
 export function useDescribe() {
@@ -131,4 +107,3 @@ export function useDescribe() {
     ].filter(Boolean).join(" · ");
   };
 }
-

@@ -10,13 +10,14 @@ const film = (cinemaId: string, title: string, extra: Partial<FilmToMatch> = {})
 const details = (id: number, title: string, original: string, director: string, year: number): TmdbDetails => ({
   id, title, original_title: original, original_language: "en", release_date: `${year}-01-01`, runtime: 100,
   overview: "", poster_path: null, alternative_titles: { titles: [] },
-  vote_average: 7.4, vote_count: 12, imdb_id: "tt1", production_countries: [{ iso_3166_1: "BE" }],
+  vote_average: 7.4, vote_count: 12, imdb_id: "tt1", production_countries: [{ iso_3166_1: "BE" }], genres: [{ id: 18 }], images: { logos: [] },
   credits: { cast: [{ name: "An Actor", character: "A Role" }], crew: [{ job: "Director", name: director }] },
   translations: { translations: [{ iso_639_1: "nl", iso_3166_1: "NL", data: { title: "", overview: "Korte inhoud" } }] },
 });
 const directory = (...known: TmdbDetails[]): FilmDirectory => ({
   search: async (q) => known.filter((d) => [d.title, d.original_title].some((t) => normaliseTitle(t).includes(normaliseTitle(q)))),
   details: async (id) => known.find((d) => d.id === id)!,
+  look: async () => ({ colour: "#c0ffee", lettering: { en: { path: "/dune.png", ratio: 4 } } }),
 });
 const idOf = async (films: FilmToMatch[], dir: FilmDirectory | null = null, overrides: Parameters<typeof matchFilms>[1] = []) => {
   const r = await matchFilms(films, overrides, dir);
@@ -112,7 +113,7 @@ describe("with TMDB", () => {
   });
   it("does not settle for another film by the same director", async () => {
     const other = details(3, "Blade Runner 2049", "Blade Runner 2049", "Denis Villeneuve", 2017);
-    const eager: FilmDirectory = { search: async () => [other], details: async () => other };
+    const eager: FilmDirectory = { search: async () => [other], details: async () => other, look: () => Promise.reject(new Error("HTTP 404")) };
     const [id] = await idOf([film("nova", "Dune", { directors: ["Denis Villeneuve"] })], eager);
     expect(id).toMatch(/^local:/);
   });
@@ -127,13 +128,13 @@ describe("with TMDB", () => {
     });
   });
   it("survives an override that TMDB no longer knows", async () => {
-    const gone: FilmDirectory = { search: async () => [], details: () => Promise.reject(new Error("HTTP 404")) };
+    const gone: FilmDirectory = { search: async () => [], details: () => Promise.reject(new Error("HTTP 404")), look: () => Promise.reject(new Error("HTTP 404")) };
     const r = await matchFilms([film("nova", "Fjord")], [{ title: "Fjord", tmdbId: 9 }], gone);
     expect([...r.assignments.values()]).toEqual(["tmdb:9"]);
   });
   it("searches by year when homonyms hide a new film", async () => {
     const minotaur = details(4, "Minotaur", "Minotaure", "Andrei Zvyagintsev", 2026);
-    const crowded: FilmDirectory = { search: async (_, year) => (year === 2026 ? [minotaur] : []), details: async () => minotaur };
+    const crowded: FilmDirectory = { search: async (_, year) => (year === 2026 ? [minotaur] : []), details: async () => minotaur, look: () => Promise.reject(new Error("HTTP 404")) };
     const [id] = await idOf([film("nova", "Minotaur", { directors: ["Andrey Zvyagintsev"], year: 2026 })], crowded);
     expect(id).toBe("tmdb:4");
   });
@@ -142,7 +143,7 @@ describe("with TMDB", () => {
     expect(id).toMatch(/^local:compil 3/);
   });
   it("still returns films when TMDB is down", async () => {
-    const down: FilmDirectory = { search: () => Promise.reject(new Error("HTTP 503")), details: () => Promise.reject() };
+    const down: FilmDirectory = { search: () => Promise.reject(new Error("HTTP 503")), details: () => Promise.reject(), look: () => Promise.reject(new Error("HTTP 404")) };
     const r = await matchFilms([film("nova", "Fjord")], [], down);
     expect(r.films.size).toBe(1);
     expect(r.warnings).toHaveLength(1);
@@ -153,5 +154,13 @@ describe("with TMDB", () => {
     expect(
       await idOf(films, directory(dune, other), [{ title: "Dune: Part Three", tmdbId: 2 }, { title: "Special", tmdbId: null }]),
     ).toEqual(["tmdb:2", "local:special||palace"]);
+  });
+  it("adds colour, genres and title artwork, unless an override refuses the artwork", async () => {
+    const dune = details(1, "Dune", "Dune", "Denis Villeneuve", 2021);
+    const films = [film("nova", "Dune", { directors: ["Denis Villeneuve"] })];
+    const found = (await matchFilms(films, [], directory(dune))).films.get("tmdb:1")!;
+    expect(found).toMatchObject({ colour: "#c0ffee", genres: [18], lettering: { en: { path: "/dune.png", ratio: 4 } } });
+    const refused = await matchFilms(films, [{ title: "Dune", tmdbId: 1, lettering: false }], directory(dune));
+    expect(refused.films.get("tmdb:1")!.lettering).toBeNull();
   });
 });

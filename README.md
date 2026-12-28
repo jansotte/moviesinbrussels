@@ -43,12 +43,18 @@ screenings stay, marked as not updated.
 - **Rare**: shown in one or two of the 11 cinemas over the 7 days. **Wide**: three or more
   (`WIDE_RELEASE_THRESHOLD`). A film showing only at UGC is wide, except the screenings UGC labels as
   special (Kult, previews and so on; "Family Selection" does not count).
-- **Daily picks**: the day's rare screenings.
+- **Posters at the top**: up to six rare films still to come. Special screenings and films at least two
+  years old come first, since a recent film may only look rare because its run is ending. Films under
+  30 minutes are left out, and tomorrow's fill the gaps.
 - **Version**: "dubbed" means the film was shot in another language, according to TMDB. Cinemas write
   "VF" on French films too; the app calls those the original version.
 - **Same film**: matched through TMDB by title and director. Correct a wrong match in
   `config/film-overrides.json`: `{ "title": "Dune", "tmdbId": 438631 }`, or `"tmdbId": null` to keep an
-  entry separate.
+  entry separate. Add `"lettering": false` when TMDB's title artwork is unusable.
+- **Look**: each film takes its poster's main colour, and its own title artwork from TMDB in the page's
+  language, else the film's, else English. `src/match/artwork.ts` picks the colour and refuses artwork
+  that would be unreadable in a single ink; such titles are written in letters stretched to fit.
+- **Day**: each day of the week has its colour, used as the page's accent.
 - **Passes**: in `src/cinemas.ts`, with source and date checked.
 
 ## Code

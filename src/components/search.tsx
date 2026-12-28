@@ -2,25 +2,30 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { normaliseTitle } from "@/match/normalise";
 import type { View } from "@/view";
-import { Poster } from "./picks";
+import { Title } from "./title";
+import { Dropdown, filmColours, Poster } from "./ui";
 
 /** Films still to come this week, listed while typing, whatever the active filters. */
 export function Search({ view, now, onSelect }: { view: View; now: number; onSelect: (filmId: string) => void }) {
   const t = useTranslations();
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
   const words = query.trim() ? normaliseTitle(query).split(" ") : [];
   const coming = new Set(view.showings.filter((s) => s.day !== view.days[0] || s.start >= now).flatMap((s) => s.filmIds));
   const found = Object.values(view.films)
     .filter((f) => coming.has(f.id) && words.every((w) => ` ${f.search}`.includes(` ${w}`)))
     .sort((a, b) => a.title.localeCompare(b.title));
   return (
-    <search
-      className="relative w-full lg:ml-auto lg:w-72"
-      onFocus={() => setOpen(true)}
-      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
-      onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+    <Dropdown
+      className="w-11 justify-center"
+      panel="right-0 p-3.5 lg:w-[354px]"
+      onOpen={() => input.current?.focus()}
+      label={
+        <svg role="img" aria-label={t("search")} width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4">
+          <circle cx="8.5" cy="8.5" r="6" />
+          <path d="M13 13l5.5 5.5" />
+        </svg>
+      }
     >
       <input
         ref={input}
@@ -29,39 +34,31 @@ export function Search({ view, now, onSelect }: { view: View; now: number; onSel
         placeholder={t("search")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="h-11 w-full rounded-lg border border-line bg-bg px-3 text-base placeholder:text-mute lg:text-sm"
+        className="h-11 w-full shrink-0 rounded-none border-b-3 border-ink bg-transparent text-base font-semibold outline-none placeholder:text-mute"
       />
-      {open && words.length > 0 && (
-        // Keeps the focus in the field, so that a click does not close the list first.
-        <div
-          onMouseDown={(e) => e.preventDefault()}
-          className="absolute inset-x-0 z-30 mt-2 max-h-80 overflow-y-auto rounded-xl border border-line bg-bg p-1 shadow-lg"
-        >
+      {words.length > 0 && (
+        <div className="mt-2.5 grid content-start gap-0.5 overflow-y-auto max-lg:min-h-0 max-lg:flex-1">
           {found.length === 0 && (
-            <p role="status" className="p-3 text-sm text-mute">
+            <p role="status" className="py-2 text-mute">
               {t("noMatch")}
             </p>
           )}
           {found.map((f) => (
             <button
               key={f.id}
-              onClick={() => {
-                input.current?.focus(); // Where the focus returns when the film closes.
-                onSelect(f.id);
-              }}
-              className="flex w-full items-center gap-3 rounded-lg p-2 text-left text-sm hover:bg-panel"
+              onClick={() => onSelect(f.id)}
+              className="flex min-h-19 w-full items-center gap-3 bg-(--film) pr-3 text-left text-sm font-medium text-(--on-film) focus-visible:-outline-offset-3"
+              style={filmColours(f)}
             >
-              <span className="h-15 w-10 shrink-0 overflow-hidden rounded bg-block">
-                <Poster src={f.poster} className="w-full" />
-              </span>
-              <span className="grid">
-                <span className="font-semibold">{f.title}</span>
-                <span className="text-xs text-mute">{[f.directors.join(", "), f.year].filter(Boolean).join(", ")}</span>
+              <Poster src={f.thumbnail} className="h-19 w-13" />
+              <span className={`grid min-w-0 flex-1 gap-1 py-1 ${f.thumbnail ? "" : "pl-3"}`}>
+                <Title film={f} height={36} area={4200} max={26} min={17} onColour />
+                <span className="truncate">{[f.directors.join(", "), f.year].filter(Boolean).join(", ")}</span>
               </span>
             </button>
           ))}
         </div>
       )}
-    </search>
+    </Dropdown>
   );
 }

@@ -19,6 +19,7 @@ export interface Showing {
   /** Minutes since midnight in Brussels; the end is an estimate when the source gives none. */
   start: number;
   end: number;
+  endKnown: boolean;
   films: Film[];
   room: string | null;
   audio: Audio;
@@ -79,6 +80,7 @@ export async function loadProgramme(db: Db, now = new Date()) {
         films: shown,
         start,
         end: r.endsAt ? minutesInto(r.day, r.endsAt) : start + runtime,
+        endKnown: r.endsAt !== null || shown.every((f) => f.runtime),
         audio: resolveAudio(r.audio, shown[0]),
         release: ids.some((filmId) => releaseOf({ ...r, filmId }) === "rare") ? "rare" : "wide",
       },

@@ -1,7 +1,8 @@
 import { useTranslations } from "next-intl";
 import { clock, lanes } from "@/filters";
 import type { CinemaView, ShowingView, View } from "@/view";
-import { Passes, RareDot, useDescribe } from "./ui";
+import { Title } from "./title";
+import { filmColours, Passes, Poster, titleOf, useDescribe } from "./ui";
 
 interface Props {
   view: View;
@@ -13,81 +14,111 @@ interface Props {
   onSelect: (filmId: string) => void;
 }
 
-const LANE = 34;
-const titleOf = (s: ShowingView, films: View["films"]) => s.filmIds.map((id) => films[id].title).join(" + ");
+const LANE = 70;
+/** Short films get a block of one hour, to stay readable. */
+const SHORTEST = 60;
+/** The narrowest the hours can be, in pixels: the window minus the names, or a horizontal scroll. */
+const NARROWEST = 1160;
 
-/** Cinemas as rows, hours as columns, blocks as long as the film. */
+/** Cinemas as rows, hours as columns, blocks as long as the film, from the day's first screening to its last. */
 export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props) {
   const t = useTranslations();
   const describe = useDescribe();
-  const from = Math.floor(Math.min(...showings.map((s) => s.start), 720) / 60);
-  const to = Math.ceil(Math.max(...showings.map((s) => s.end), 1380) / 60);
-  const x = (minutes: number) => `${((minutes / 60 - from) / (to - from)) * 100}%`;
-  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
-  const nowVisible = now !== null && now >= from * 60 && now <= to * 60;
+  if (cinemas.length === 0) return <p className="p-6 text-mute">{t("noMatch")}</p>;
 
-  if (cinemas.length === 0) return <p className="py-6 text-mute">{t("noMatch")}</p>;
+  // All the day's screenings: the hours must not move with the filters.
+  const blocks = (list: ShowingView[]) => list.map((s) => ({ ...s, blockEnd: Math.max(s.end, s.start + SHORTEST) }));
+  const whole = blocks(view.showings.filter((s) => s.day === day));
+  const from = Math.min(...whole.map((s) => s.start), 1200) - 8;
+  const to = Math.max(...whole.map((s) => s.blockEnd), 1320) + 2;
+  const share = (minutes: number) => minutes / (to - from);
+  const x = (minutes: number) => `${share(minutes - from) * 100}%`;
+  const nowVisible = now !== null && now >= from && now <= to;
+  const hours = Array.from({ length: 30 }, (_, h) => h).filter(
+    (h) => h * 60 > from + 15 && h * 60 < to - 15 && !(nowVisible && Math.abs(h * 60 - now) < 35),
+  );
   return (
-    <div className="overflow-x-auto pr-4">
-      <div className="min-w-[1000px]">
-        <div aria-hidden className="relative ml-44 h-6 text-xs text-mute">
+    <div className="overflow-x-auto px-6 pt-2.5">
+      <div style={{ minWidth: NARROWEST + 150 }}>
+        <div aria-hidden className="relative ml-[150px] h-7 text-sm font-semibold">
           {hours.map((h) => (
             <span key={h} className="absolute -translate-x-1/2" style={{ left: x(h * 60) }}>
               {h % 24}h
             </span>
           ))}
           {nowVisible && (
-            <strong className="absolute -translate-x-1/2 rounded bg-accent px-1.5 text-bg" style={{ left: x(now) }}>
+            <strong className="absolute bg-accent px-2 text-dark" style={{ left: x(now), translate: `-${share(now - from) * 100}%` }}>
               {clock(now)}
             </strong>
           )}
         </div>
         {cinemas.map((c) => {
-          const own = showings.filter((s) => s.cinemaId === c.id);
-          const lane = lanes(own);
+          const own = blocks(showings.filter((s) => s.cinemaId === c.id));
+          const lane = lanes(own.map((s) => ({ start: s.start, end: s.blockEnd })));
           const { status, partial } = c.days[day];
           return (
-            <section key={c.id} aria-label={c.name} className="flex border-t border-line">
-              <div className="sticky left-0 z-10 grid w-44 shrink-0 content-start gap-1 bg-bg py-3 pr-3">
-                <h2 className="text-sm font-semibold">
-                  <a href={c.website} target="_blank" rel="noreferrer" className="hover:underline">
+            <section key={c.id} aria-label={c.name} className="grid grid-cols-[150px_minmax(0,1fr)] border-t-3 border-ink">
+              <div className="sticky left-0 z-10 grid content-start gap-1.5 bg-bg py-2.5 pr-2">
+                <h2 className="font-display text-[17px] leading-[1.1] font-extrabold font-stretch-[88%]">
+                  <a href={c.website} target="_blank" rel="noreferrer" className="underline-offset-3 hover:underline">
                     {c.name}
                   </a>
                 </h2>
                 <Passes cinema={c} />
-                <p className="text-xs text-mute">
-                  {c.failing && <strong className="block text-accent">{t("failing")}</strong>}
-                  {partial && <span className="block">{t("partial")}</span>}
-                </p>
-              </div>
-              <div className="relative min-w-0 flex-1" style={{ minHeight: (Math.max(-1, ...lane) + 1) * LANE + 12 }}>
-                {hours.map((h) => (
-                  <span key={h} aria-hidden className="absolute inset-y-0 w-px bg-line" style={{ left: x(h * 60) }} />
-                ))}
-                {own.length === 0 && (
-                  <p className="relative py-3 pl-2 text-sm">
-                    <span className="bg-bg pr-2 text-mute">{status === "screenings" ? t("noMatch") : t(`status.${status}`)}</span>
+                {(c.failing || partial) && (
+                  <p className="text-[13px] leading-4">
+                    {c.failing && <strong className="block">{t("failing")}</strong>}
+                    {partial && <span className="text-mute">{t("partial")}</span>}
                   </p>
                 )}
+              </div>
+              <div className="relative" style={{ minHeight: (Math.max(-1, ...lane) + 1) * LANE + 10 }}>
+                {nowVisible && <span aria-hidden className="absolute inset-y-0 left-0 bg-panel" style={{ width: x(now) }} />}
+                {own.length === 0 && (
+                  <p className="relative p-3 text-[15px] text-mute">{status === "screenings" ? t("noMatch") : t(`status.${status}`)}</p>
+                )}
                 {own.map((s, i) => {
+                  const film = view.films[s.filmIds[0]];
                   const title = titleOf(s, view.films);
                   const past = now !== null && s.start < now;
                   const rare = s.release === "rare";
-                  const colour = past ? "bg-panel text-past-ink" : rare ? "border-l-3 border-accent bg-rare text-rare-ink" : "bg-block";
+                  const length = share(s.blockEnd - s.start);
+                  const look = past
+                    ? "border-[color-mix(in_srgb,var(--ink)_35%,var(--panel))] bg-[color-mix(in_srgb,var(--ink)_9%,var(--panel))]"
+                    : rare
+                      ? "border-(--film) bg-(--film) text-(--on-film)"
+                      : "border-(--film) bg-[color-mix(in_srgb,var(--film)_var(--tint),var(--bg))]";
                   return (
                     <button
                       key={s.id}
                       title={`${clock(s.start)} ${title}\n${describe(s)}`}
-                      onClick={() => onSelect(s.filmIds[0])}
-                      className={`absolute h-[30px] overflow-hidden rounded-md px-1.5 text-left whitespace-nowrap text-xs hover:brightness-95 ${colour}`}
-                      style={{ left: x(s.start), width: `calc(${x(s.end)} - ${x(s.start)} - 2px)`, top: lane[i] * LANE + 6 }}
+                      onClick={() => onSelect(film.id)}
+                      className={`absolute flex h-16 flex-col items-stretch overflow-hidden border-t-8 px-[7px] pt-[3px] text-left hover:brightness-95 focus-visible:z-10 ${look}`}
+                      style={{ ...filmColours(film), left: x(s.start), width: `calc(${length * 100}% - 4px)`, top: lane[i] * LANE + 8 }}
                     >
-                      <span className="font-semibold">{clock(s.start)}</span> {title}
-                      {rare && <span className="sr-only"> ({t("release.rare")})</span>}
+                      <span className="flex justify-between text-[13px] leading-4">
+                        <strong>{clock(s.start)}</strong>
+                        {s.endKnown && length * NARROWEST > 88 && <span className="font-medium">{clock(s.end)}</span>}
+                      </span>
+                      <span className={`block pt-px ${past ? "opacity-70" : ""}`}>
+                        <Title
+                          film={film}
+                          text={title}
+                          width={length * NARROWEST - 18}
+                          height={31}
+                          area={2500}
+                          max={23}
+                          min={16}
+                          onColour={rare && !past}
+                        />
+                      </span>
+                      {rare && <span className="sr-only">{t("rare")}</span>}
                     </button>
                   );
                 })}
-                {nowVisible && <span aria-hidden className="absolute inset-y-0 w-0.5 bg-accent" style={{ left: x(now) }} />}
+                {nowVisible && (
+                  <span aria-hidden className="pointer-events-none absolute inset-y-0 w-1 -translate-x-1/2 bg-accent" style={{ left: x(now) }} />
+                )}
               </div>
             </section>
           );
@@ -103,44 +134,65 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
   const describe = useDescribe();
   const cinemaOf = new Map(cinemas.map((c) => [c.id, c]));
   const upcoming = showings.filter((s) => now === null || s.start >= now).toSorted((a, b) => a.start - b.start);
+  const failing = cinemas.filter((c) => c.failing).map((c) => c.name);
+  const notes = cinemas.filter((c) => c.days[day].status !== "screenings" || c.days[day].partial);
   return (
     <>
-      {cinemas.some((c) => c.failing) && (
-        <p className="pb-3 text-sm text-mute">
-          <strong className="text-accent">{t("failing")}</strong> {cinemas.filter((c) => c.failing).map((c) => c.name).join(", ")}
+      {failing.length > 0 && (
+        <p className="px-4 pb-3 text-sm">
+          <strong>{t("failing")}</strong> {failing.join(", ")}
         </p>
       )}
-      {upcoming.length === 0 && <p className="py-6 text-mute">{t("noMatch")}</p>}
+      {upcoming.length === 0 && <p className="border-t-3 border-ink px-4 py-6 text-mute">{t("noMatch")}</p>}
       <ul>
-        {upcoming.map((s) => (
-          <li key={s.id} className="border-t border-line">
-            <button onClick={() => onSelect(s.filmIds[0])} className="grid w-full grid-cols-[3.5rem_1fr] py-3 text-left">
-              <strong className="font-semibold">{clock(s.start)}</strong>
-              <span className="grid gap-0.5">
-                <span className={`font-semibold ${s.release === "rare" ? "text-accent" : ""}`}>
-                  {s.release === "rare" && <RareDot />}
-                  {titleOf(s, view.films)}
-                  {s.release === "rare" && <span className="sr-only"> ({t("release.rare")})</span>}
+        {upcoming.map((s) => {
+          const film = view.films[s.filmIds[0]];
+          const cinema = cinemaOf.get(s.cinemaId)!;
+          const rare = s.release === "rare";
+          return (
+            <li key={s.id} className="border-t-3 border-ink">
+              <button
+                onClick={() => onSelect(film.id)}
+                className={`flex w-full text-left focus-visible:-outline-offset-3 ${rare ? "bg-(--film) text-(--on-film) focus-visible:outline-current" : ""}`}
+                style={filmColours(film)}
+              >
+                <span className="grid w-22 shrink-0 content-start gap-2 py-3 pl-4">
+                  <strong className="text-2xl leading-none font-extrabold font-stretch-[78%]">{clock(s.start)}</strong>
+                  <Passes cinema={cinema} exceptions={s.passExceptions} />
                 </span>
-                <span className="text-sm text-mute">
-                  {cinemaOf.get(s.cinemaId)!.name} · {describe(s)}
+                <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 py-3 pr-3">
+                  <Title
+                    film={film}
+                    text={titleOf(s, view.films)}
+                    height={rare ? 48 : 27}
+                    area={rare ? 6500 : 3200}
+                    max={rare ? 32 : 24}
+                    min={18}
+                    onColour={rare}
+                  />
+                  <span className="text-sm leading-[19px] font-medium">
+                    {cinema.name}
+                    {rare ? <br /> : ", "}
+                    {describe(s)}
+                  </span>
+                  {rare && <span className="sr-only">{t("rare")}</span>}
                 </span>
-                <Passes cinema={cinemaOf.get(s.cinemaId)!} exceptions={s.passExceptions} />
-              </span>
-            </button>
-          </li>
-        ))}
+                {rare && <Poster src={film.thumbnail} className="min-h-[118px] w-20" />}
+              </button>
+            </li>
+          );
+        })}
       </ul>
-      <ul className="mt-6 grid gap-2 border-t border-line pt-4 text-xs text-mute">
-        {cinemas
-          .filter((c) => c.days[day].status !== "screenings" || c.days[day].partial)
-          .map((c) => (
+      {notes.length > 0 && (
+        <ul className="grid gap-2 border-t-3 border-ink px-4 pt-4 text-sm text-mute">
+          {notes.map((c) => (
             <li key={c.id}>
               <strong className="text-ink">{c.name}</strong>{" "}
               {t(c.days[day].partial ? "partial" : (`status.${c.days[day].status}` as "status.none"))}
             </li>
           ))}
-      </ul>
+        </ul>
+      )}
     </>
   );
 }

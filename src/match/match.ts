@@ -1,4 +1,4 @@
-import type { FilmInfo } from "../db/schema";
+import type { FilmInfo, Lettering } from "../db/schema";
 import { cleanTitle, normaliseTitle, sharesDirector, titleSimilarity } from "./normalise";
 import type { FilmDirectory, TmdbDetails } from "./tmdb";
 
@@ -28,6 +28,9 @@ export interface MatchedFilm {
   synopsisNl: string | null;
   synopsisEn: string | null;
   posterPath: string | null;
+  colour: string | null;
+  genres: number[] | null;
+  lettering: Record<string, Lettering> | null;
   more: FilmInfo | null;
 }
 
@@ -38,6 +41,8 @@ export interface Override {
   cinemaId?: string;
   /** TMDB film to use; null keeps the entry apart from every other film. */
   tmdbId: number | null;
+  /** False when TMDB's title artwork is unusable. */
+  lettering?: false;
   note?: string;
 }
 
@@ -112,6 +117,9 @@ function fromTmdb(d: TmdbDetails): MatchedFilm {
     synopsisNl: nl.overview,
     synopsisEn: en.overview ?? d.overview ?? null,
     posterPath: d.poster_path ?? null,
+    colour: null,
+    genres: d.genres.map((g) => g.id),
+    lettering: null,
     more: {
       cast: d.credits.cast.slice(0, 8).map((c) => ({ name: c.name, character: c.character ?? "" })),
       rating: d.vote_count ? d.vote_average : null,
@@ -147,6 +155,9 @@ export function localFilm(group: FilmToMatch[]): MatchedFilm {
     synopsisNl: null,
     synopsisEn: null,
     posterPath: null,
+    colour: null,
+    genres: null,
+    lettering: null,
     more: null,
   };
 }
@@ -199,7 +210,7 @@ export async function matchFilms(
   };
 
   /** TMDB being down must not hide a screening. */
-  const lookUp = async (title: string, find: () => Promise<TmdbDetails | null>) => {
+  const lookUp = async <T>(title: string, find: () => Promise<T | null>) => {
     try {
       return await find();
     } catch (error) {
@@ -227,6 +238,12 @@ export async function matchFilms(
   for (const group of cluster(automatic)) {
     const details = directory && (await lookUp(group[0].title, () => findOnTmdb(group, directory)));
     assign(details ? fromTmdb(details) : localFilm(group), group);
+  }
+  for (const film of result.films.values()) {
+    const { tmdbId } = film;
+    if (!directory || !tmdbId) continue;
+    Object.assign(film, await lookUp(film.title, () => directory.look(tmdbId)));
+    if (overrides.some((o) => o.lettering === false && o.tmdbId === tmdbId)) film.lettering = null;
   }
   return result;
 }

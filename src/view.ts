@@ -2,7 +2,16 @@ import { normaliseTitle } from "./match/normalise";
 import type { Programme } from "./queries";
 import type { Locale } from "./routing";
 
-const POSTER = "https://image.tmdb.org/t/p/w342";
+const IMAGE = "https://image.tmdb.org/t/p/";
+
+/** Black or white, whichever reads best on the colour. */
+function inkOn(colour: string): "dark" | "light" {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(colour.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "dark" : "light";
+}
 
 /** Only what the browser needs, with film texts already in the page's language. */
 export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
@@ -13,6 +22,8 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
       const readable = /\p{Script=Latin}/u.test(f.title) ? f.title : (f.titleEn ?? f.title);
       const title = titles[locale] ?? readable;
       const own = { fr: f.synopsisFr, nl: f.synopsisNl, en: f.synopsisEn }[locale];
+      const lettering = f.lettering?.[locale] ?? f.lettering?.[f.originalLanguage ?? "en"] ?? f.lettering?.en ?? null;
+      const colour = f.colour ?? "#3c4247";
       return [
         f.id,
         {
@@ -23,7 +34,12 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
           directors: f.directors,
           runtime: f.runtime,
           synopsis: own ?? f.synopsisEn ?? f.synopsisFr,
-          poster: f.posterPath && POSTER + f.posterPath,
+          poster: f.posterPath && `${IMAGE}w500${f.posterPath}`,
+          thumbnail: f.posterPath && `${IMAGE}w154${f.posterPath}`,
+          colour,
+          ink: inkOn(colour),
+          lettering: lettering && { src: `${IMAGE}w300${lettering.path}`, ratio: lettering.ratio },
+          genres: f.genres ?? [],
           more: f.more,
           /** Every title and the directors, to search in. */
           search: [f.title, ...Object.values(titles), ...f.directors].map((s) => s && normaliseTitle(s)).filter(Boolean).join(" "),
@@ -40,6 +56,7 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
       day: s.day,
       start: s.start,
       end: s.end,
+      endKnown: s.endKnown,
       filmIds: s.films.map((f) => f.id),
       room: s.room,
       audio: s.audio,

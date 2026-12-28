@@ -1,12 +1,17 @@
 import type { PassId } from "./cinemas";
-import type { CinemaView, ShowingView } from "./view";
+import type { CinemaView, FilmView, ShowingView, View } from "./view";
+
+/** TMDB's film genres, but "TV Movie". */
+export const GENRES = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752] as const;
+export const NO_GENRE = 0;
 
 export const PASSES: PassId[] = ["cineville", "ugc_unlimited"];
 export const AUDIO = ["original", "fr", "nl"] as const;
 export const SUBTITLES = ["fr", "nl", "en"] as const;
 
 export interface Filters {
-  release: "all" | "wide" | "rare";
+  /** TMDB numbers, or NO_GENRE; empty means all. */
+  genres: number[];
   /** Excluded rather than included, so that a cinema added later shows up. */
   hidden: string[];
   /** Shown first, in this order. */
@@ -17,7 +22,7 @@ export interface Filters {
   subtitles: string[];
 }
 
-export const noFilters: Filters = { release: "all", hidden: [], favourites: [], passes: [], audio: [], subtitles: [] };
+export const noFilters: Filters = { genres: [], hidden: [], favourites: [], passes: [], audio: [], subtitles: [] };
 
 export const accepts = (c: CinemaView, pass: PassId) => c.passes[pass].status === "accepted";
 
@@ -30,14 +35,43 @@ export function inOrder<T extends { id: string }>(cinemas: T[], favourites: stri
 export const showsCinema = (c: CinemaView, f: Filters) =>
   !f.hidden.includes(c.id) && (f.passes.length === 0 || f.passes.some((p) => accepts(c, p)));
 
-export function showsScreening(s: ShowingView, cinema: CinemaView, f: Filters): boolean {
+const genresOf = ({ genres }: FilmView): number[] => {
+  const known = genres.filter((g) => GENRES.includes(g as 28));
+  return known.length ? known : [NO_GENRE];
+};
+
+export function showsScreening(s: ShowingView, cinema: CinemaView, films: View["films"], f: Filters): boolean {
   if (!showsCinema(cinema, f)) return false;
   if (f.passes.length && !f.passes.some((p) => accepts(cinema, p) && !s.passExceptions.includes(p))) return false;
-  if (f.release !== "all" && s.release !== f.release) return false;
+  if (f.genres.length && !s.filmIds.some((id) => genresOf(films[id]).some((g) => f.genres.includes(g)))) return false;
   // A film without dialogue suits every language.
   if (s.audio === "silent") return true;
   if (f.audio.length && !f.audio.includes(s.audio)) return false;
   return f.subtitles.length === 0 || f.subtitles.some((l) => s.subtitles?.includes(l));
+}
+
+/**
+ * The posters at the top: up to six rare films, one screening each, in time order. Special
+ * screenings and films at least two years old come first: a recent film may only look rare
+ * because its run is ending. Screenings are given by day, and a later day only fills the gaps.
+ */
+export function highlights(days: ShowingView[][], films: View["films"], count = 6): ShowingView[] {
+  const chosen: ShowingView[] = [];
+  for (const showings of days) {
+    const rare = showings.filter((s) => {
+      const film = films[s.filmIds[0]];
+      return s.release === "rare" && film.poster && (film.runtime ?? 0) >= 30;
+    });
+    const year = Number(showings[0]?.day.slice(0, 4));
+    const first = (s: ShowingView) => s.tags.length > 0 || (films[s.filmIds[0]].year ?? year) <= year - 2;
+    const picks: ShowingView[] = [];
+    for (const s of [...rare.filter(first), ...rare.filter((x) => !first(x))]) {
+      const seen = [...chosen, ...picks].some((p) => p.filmIds[0] === s.filmIds[0]);
+      if (!seen && chosen.length + picks.length < count) picks.push(s);
+    }
+    chosen.push(...picks.sort((a, b) => a.start - b.start));
+  }
+  return chosen;
 }
 
 /** Stacks overlapping blocks: returns the lane of each one, in the order given. */

@@ -1,8 +1,10 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import type { PassId } from "@/cinemas";
-import { AUDIO, noFilters, PASSES, showsCinema, SUBTITLES, type Filters } from "@/filters";
+import { AUDIO, GENRES, NO_GENRE, noFilters, PASSES, showsCinema, SUBTITLES, type Filters } from "@/filters";
 import type { CinemaView } from "@/view";
-import { Dropdown, PASS_NAME, PassLogo, RareDot, Segments, STAR, Toggle, useDate } from "./ui";
+import { Stretched } from "./title";
+import { Dropdown, PASS_NAME, PassImage, PassLogo, STAR, useDate } from "./ui";
 
 const flip = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
@@ -10,126 +12,205 @@ interface Props {
   cinemas: CinemaView[];
   filters: Filters;
   onChange: (filters: Filters) => void;
-  showRelease: boolean;
 }
 
-export function FilterBar({ cinemas, filters, onChange, showRelease }: Props) {
+/** "All genres at 11 cinemas in any version": each part opens its choices. Three short words on a phone. */
+export function FilterBar({ cinemas, filters, onChange }: Props) {
   const t = useTranslations();
+  const locale = useLocale();
   const set = (change: Partial<Filters>) => onChange({ ...filters, ...change });
-  const shown = cinemas.filter((c) => showsCinema(c, filters));
+
+  const genreName = (id: number) => t(`genres.${id}` as "genres.0");
+  const genres = [...GENRES.toSorted((a, b) => genreName(a).localeCompare(genreName(b), locale)), NO_GENRE];
+  const chosen = genres.filter((g) => filters.genres.includes(g)).map(genreName);
+  const manyGenres = t("genres.count", { count: chosen.length });
+
+  const shown = cinemas.filter((c) => showsCinema(c, filters)).length;
+  const cinemaCount = t("cinemas.count", { count: shown });
+
+  const audio = AUDIO.filter((a) => filters.audio.includes(a)).map((a) => t(`version.${a}`)).join(", ");
+  const languages = SUBTITLES.filter((l) => filters.subtitles.includes(l)).join("/").toUpperCase();
+  const subtitles = languages && t("version.st", { languages });
+  const version = [audio, subtitles].filter(Boolean).join(" ");
+  const choices = filters.audio.length + filters.subtitles.length;
+
   return (
-    <>
-      {showRelease && (
-        <Segments
-          label={t("release.label")}
-          value={filters.release}
-          onChange={(release) => set({ release })}
-          options={[
-            { value: "all", label: t("release.all") },
-            { value: "wide", label: t("release.wide") },
-            {
-              value: "rare",
-              label: (
-                <>
-                  <RareDot />
-                  {t("release.rare")}
-                </>
-              ),
-            },
-          ]}
-        />
-      )}
-      <Dropdown label={t("cinemas.label")} count={shown.length < cinemas.length ? shown.length : null}>
-        <div className="flex flex-wrap gap-2">
-          <Toggle
-            label={t("cinemas.all")}
-            on={filters.hidden.length + filters.passes.length === 0}
-            onChange={() => set({ hidden: noFilters.hidden, passes: noFilters.passes })}
-          />
-          {PASSES.map((id) => (
-            <Toggle
-              key={id}
-              label={t("cinemas.accepts", { pass: PASS_NAME[id] })}
-              on={filters.passes.includes(id)}
-              onChange={() => set({ passes: flip(filters.passes, id) })}
-            />
+    <div className="grid grid-cols-3 gap-2.5 font-display text-[17px] font-bold font-stretch-[85%] whitespace-nowrap lg:flex lg:items-center">
+      <Filter
+        short={chosen.length > 1 ? manyGenres : (chosen[0] ?? t("genres.short"))}
+        long={chosen.length > 2 ? manyGenres : chosen.join(", ") || t("genres.all")}
+        width="lg:w-[600px]"
+      >
+        <All onClick={() => set({ genres: [] })} />
+        <div className="-ml-[7px] flex flex-wrap gap-x-2 gap-y-2 pt-1 text-[23px] lg:gap-y-2.5 lg:text-[27px]">
+          {genres.map((g) => (
+            <Word key={g} on={filters.genres.includes(g)} faded={chosen.length > 0} onClick={() => set({ genres: flip(filters.genres, g) })}>
+              {genreName(g)}
+            </Word>
           ))}
         </div>
-        <ul className="mt-3">
+      </Filter>
+      <span className="max-lg:hidden">{t("cinemas.in")}</span>
+      <Filter short={shown < cinemas.length ? cinemaCount : t("cinemas.short")} long={cinemaCount} width="lg:w-[860px]">
+        <div className="flex items-center gap-5 pb-1.5 lg:gap-6">
+          <All onClick={() => set({ hidden: [], passes: [] })} />
+          {PASSES.map((id) => {
+            const on = filters.passes.includes(id);
+            return (
+              <button key={id} aria-pressed={on} onClick={() => set({ passes: flip(filters.passes, id) })} className="flex h-11 items-center">
+                <PassImage
+                  pass={id}
+                  label={t("cinemas.accepts", { pass: PASS_NAME[id] })}
+                  className={`h-[30px] ${on ? "" : "opacity-40 grayscale dark:opacity-50"}`}
+                />
+              </button>
+            );
+          })}
+        </div>
+        <ul className="lg:columns-2 lg:gap-x-8">
           {cinemas.map((c) => (
-            <li key={c.id} className="flex gap-3 border-t border-line py-3">
-              <input
-                id={c.id}
-                type="checkbox"
-                className="mt-0.5 size-5 shrink-0 accent-ink"
-                checked={!filters.hidden.includes(c.id)}
-                onChange={() => set({ hidden: flip(filters.hidden, c.id) })}
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <label htmlFor={c.id} className="text-sm font-semibold">
-                    {c.name}
-                  </label>
-                  {PASSES.map((id) => (
-                    <PassSource key={id} cinema={c} pass={id} />
-                  ))}
-                  <Favourite cinema={c} favourites={filters.favourites} onChange={(favourites) => set({ favourites })} />
-                </div>
-                <Conditions cinema={c} />
-              </div>
+            <li key={c.id} className="break-inside-avoid border-t-3 border-ink lg:min-h-[70px]">
+              <CinemaChoice cinema={c} filters={filters} onChange={set} />
             </li>
           ))}
         </ul>
-      </Dropdown>
-      <Dropdown label={t("version.label")} count={filters.audio.length + filters.subtitles.length || null}>
-        <div className="grid gap-4">
-          <Toggle
-            label={t("version.any")}
-            on={filters.audio.length + filters.subtitles.length === 0}
-            onChange={() => set({ audio: noFilters.audio, subtitles: noFilters.subtitles })}
-          />
-          <fieldset className="flex flex-wrap gap-2">
-            <legend className="mb-2 text-sm font-semibold">{t("version.audio")}</legend>
-            {AUDIO.map((a) => (
-              <Toggle key={a} label={t(`version.${a}`)} on={filters.audio.includes(a)} onChange={() => set({ audio: flip(filters.audio, a) })} />
-            ))}
-          </fieldset>
-          <fieldset className="flex flex-wrap gap-2">
-            <legend className="mb-2 text-sm font-semibold">{t("version.subtitles")}</legend>
-            {SUBTITLES.map((l) => (
-              <Toggle key={l} label={l.toUpperCase()} on={filters.subtitles.includes(l)} onChange={() => set({ subtitles: flip(filters.subtitles, l) })} />
-            ))}
-          </fieldset>
-          <p className="text-xs text-mute">{t("version.unknownHidden")}</p>
-        </div>
-      </Dropdown>
+      </Filter>
+      <span className="max-lg:hidden">{t("version.in")}</span>
+      <Filter
+        short={choices === 0 ? t("version.short") : version.length < 10 ? version : t("version.count", { count: choices })}
+        long={[audio || t("version.any"), subtitles].filter(Boolean).join(" ")}
+        width="lg:w-[560px]"
+      >
+        <All onClick={() => set({ audio: noFilters.audio, subtitles: noFilters.subtitles })} />
+        <VersionRow label={t("version.label")}>
+          <Word on={filters.audio.includes("original")} faded={audio !== ""} onClick={() => set({ audio: flip(filters.audio, "original") })}>
+            {t("version.original")}
+          </Word>
+          <span aria-hidden className="mb-2 h-5 w-px bg-mute lg:mx-1.5 lg:mb-0 lg:h-auto lg:self-stretch" />
+          <span role="group" aria-label={t("version.dubbedIn")}>
+            <span aria-hidden className="block px-[7px] font-sans text-[13px] leading-[18px] font-normal text-mute">
+              {t("version.dubbedIn")}
+            </span>
+            <span className="flex gap-1.5">
+              {(["fr", "nl"] as const).map((l) => (
+                <Word key={l} on={filters.audio.includes(l)} faded={audio !== ""} onClick={() => set({ audio: flip(filters.audio, l) })}>
+                  {t(`version.languages.${l}`)}
+                </Word>
+              ))}
+            </span>
+          </span>
+        </VersionRow>
+        <VersionRow label={t("version.subtitles")}>
+          {SUBTITLES.map((l) => (
+            <Word
+              key={l}
+              on={filters.subtitles.includes(l)}
+              faded={subtitles !== ""}
+              onClick={() => set({ subtitles: flip(filters.subtitles, l) })}
+            >
+              {t(`version.languages.${l}`)}
+            </Word>
+          ))}
+        </VersionRow>
+        <p className="border-t-3 border-ink pt-2 font-sans text-[13px] font-normal font-stretch-100% whitespace-normal text-mute">
+          {t("version.unknownHidden")}
+        </p>
+      </Filter>
+    </div>
+  );
+}
+
+function Filter({ short, long, width, children }: { short: string; long: string; width: string; children: ReactNode }) {
+  const t = useTranslations();
+  return (
+    <Dropdown
+      className="gap-1.5 border-b-3 border-accent transition-colors px-1.5 max-lg:justify-between"
+      panel={`left-0 ${width}`}
+      label={
+        <>
+          <span className="truncate lg:hidden">{short}</span>
+          <span className="max-lg:hidden">{long}</span>
+          <svg aria-hidden width="10" height="6" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0 group-open:rotate-180">
+            <path d="M1 1l4 4 4-4" />
+          </svg>
+        </>
+      }
+    >
+      <div className="px-4 py-3.5 max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto">{children}</div>
+      <button
+        onClick={(e) => (e.currentTarget.closest("details")!.open = false)}
+        className="h-14 shrink-0 bg-accent font-extrabold text-dark focus-visible:-outline-offset-4 focus-visible:outline-dark lg:hidden"
+      >
+        {t("show")}
+      </button>
+    </Dropdown>
+  );
+}
+
+function All({ onClick }: { onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="h-11 font-sans text-sm font-semibold font-stretch-100% underline underline-offset-4">
+      {useTranslations()("all")}
+    </button>
+  );
+}
+
+/** A choice written as text, on the day's colour once chosen; the others then fade. */
+function Word({ on, faded, onClick, children }: { on: boolean; faded: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button aria-pressed={on} onClick={onClick} className={`h-9 px-[7px] leading-9 ${on ? "bg-accent text-dark" : faded ? "text-mute" : ""}`}>
+      {children}
+    </button>
+  );
+}
+
+function VersionRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="items-end border-t-3 border-ink py-2.5 lg:flex">
+      <strong className="block w-29 shrink-0 font-sans text-base font-bold font-stretch-100% lg:leading-[38px]">{label}</strong>
+      <div className="-ml-[7px] flex items-end gap-1.5 text-[21px] lg:text-[27px]">{children}</div>
+    </div>
+  );
+}
+
+/** The name, struck out when excluded; the passes, linked to their source; the place in the timetable. */
+function CinemaChoice({ cinema, filters, onChange }: { cinema: CinemaView; filters: Filters; onChange: (change: Partial<Filters>) => void }) {
+  const t = useTranslations();
+  const date = useDate();
+  const on = showsCinema(cinema, filters);
+  const conditions = PASSES.flatMap((id) => cinema.passes[id].conditions);
+  return (
+    <>
+      <div className={`flex items-center ${on ? "" : "text-mute"}`}>
+        <button
+          aria-pressed={on}
+          // Excluded by the pass, not by this button.
+          disabled={!on && !filters.hidden.includes(cinema.id)}
+          onClick={() => onChange({ hidden: flip(filters.hidden, cinema.id) })}
+          className={`min-h-12 min-w-0 flex-1 pr-4 text-left ${on ? "" : "line-through decoration-3"}`}
+        >
+          <Stretched text={cinema.name} max={30} min={20} />
+        </button>
+        <span className="flex gap-1.5">
+          {PASSES.map((id: PassId) => {
+            const { status, sourceUrl, checkedOn } = cinema.passes[id];
+            const checked = date(checkedOn, { day: "numeric", month: "long", year: "numeric" });
+            return (
+              <a key={id} href={sourceUrl} target="_blank" rel="noreferrer" title={t("cinemas.source", { date: checked })} className="flex">
+                <PassLogo pass={id} status={status} />
+              </a>
+            );
+          })}
+        </span>
+        <Favourite cinema={cinema} favourites={filters.favourites} onChange={(favourites) => onChange({ favourites })} />
+      </div>
+      {conditions.length > 0 && (
+        <p className="pb-1.5 font-sans text-[13px] leading-[17px] font-normal font-stretch-100% whitespace-normal text-mute first-letter:uppercase">
+          {conditions.map((c) => t(`passConditions.${c}` as "passConditions.onSiteOnly")).join(", ")}
+        </p>
+      )}
     </>
   );
-}
-
-/** The pass's logo, linked to its source. */
-function PassSource({ cinema, pass }: { cinema: CinemaView; pass: PassId }) {
-  const t = useTranslations("cinemas");
-  const date = useDate();
-  const { status, sourceUrl, checkedOn } = cinema.passes[pass];
-  return (
-    <a
-      href={sourceUrl}
-      target="_blank"
-      rel="noreferrer"
-      className="flex shrink-0"
-      title={t("source", { date: date(checkedOn, { day: "numeric", month: "long", year: "numeric" }) })}
-    >
-      <PassLogo pass={pass} status={status} />
-    </a>
-  );
-}
-
-function Conditions({ cinema }: { cinema: CinemaView }) {
-  const t = useTranslations("passConditions");
-  const conditions = PASSES.flatMap((id) => cinema.passes[id].conditions);
-  if (conditions.length === 0) return null;
-  return <p className="mt-1 text-xs text-mute first-letter:uppercase">{conditions.map((c) => t(c as "onSiteOnly")).join(", ")}</p>;
 }
 
 /** A star that puts the cinema first in the timetable, its position there, and an arrow to move it up. */
@@ -137,28 +218,27 @@ function Favourite(props: { cinema: CinemaView; favourites: string[]; onChange: 
   const { cinema, favourites, onChange } = props;
   const t = useTranslations("cinemas");
   const position = favourites.indexOf(cinema.id);
-  const look = "grid size-9 shrink-0 place-items-center rounded-lg hover:bg-panel";
   return (
-    <span className="-my-2 ml-auto flex items-center">
+    <span className="flex w-20 items-center justify-end font-sans text-[15px] font-stretch-100%">
       {position > 0 && (
         <button
           aria-label={t("moveUp", { cinema: cinema.name })}
           onClick={() => onChange(favourites.with(position, favourites[position - 1]).with(position - 1, cinema.id))}
-          className={look}
+          className="grid h-11 w-7 place-items-center"
         >
-          <svg aria-hidden width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M7 13V1.5M2 6.5l5-5 5 5" />
+          <svg aria-hidden width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M6 11V1.5M1.5 6L6 1.5 10.5 6" />
           </svg>
         </button>
       )}
-      {position >= 0 && <span className="text-sm font-semibold">{position + 1}</span>}
       <button
         aria-label={t("favourite", { cinema: cinema.name })}
         aria-pressed={position >= 0}
         onClick={() => onChange(flip(favourites, cinema.id))}
-        className={look}
+        className="flex h-11 min-w-11 items-center justify-end gap-1"
       >
-        <svg aria-hidden width="20" height="20" stroke="currentColor" strokeWidth="1.3" fill={position < 0 ? "none" : "currentColor"}>
+        {position >= 0 && position + 1}
+        <svg aria-hidden width="20" height="20" stroke="currentColor" strokeWidth="1.6" fill={position < 0 ? "none" : "currentColor"}>
           <path d={STAR} />
         </svg>
       </button>
