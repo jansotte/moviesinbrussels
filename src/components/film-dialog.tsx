@@ -58,11 +58,24 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
             {film.originalTitle && <p>{t("originalTitle", { title: film.originalTitle })}</p>}
             <p>{film.directors.join(", ")}</p>
             <p>{[film.year, film.runtime && t("minutes", { n: film.runtime })].filter(Boolean).join(" · ")}</p>
+            {film.more && film.more.rating !== null && <Rating info={film.more} rating={film.more.rating} />}
+            {film.more && (
+              <p className="flex flex-wrap gap-x-3">
+                {film.more.links.map(({ name, url }) => (
+                  <a key={name} href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 py-1 underline-offset-2 hover:underline">
+                    {name}
+                    <svg aria-hidden width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.3">
+                      <path d="M5 2H1.5v8.5H10V7M7 1.5h3.5V5M10.5 1.5L5.5 6.5" />
+                    </svg>
+                  </a>
+                ))}
+              </p>
+            )}
             {showings.some((s) => s.release === "rare") && <p className="font-semibold text-accent">{t("release.rare")}</p>}
           </div>
         </div>
         {film.synopsis && <p className="mt-4 text-sm leading-relaxed text-mute">{film.synopsis}</p>}
-        {film.more && <MoreInfo key={filmId} info={film.more} />}
+        {film.more && film.more.cast.length + film.more.countries.length > 0 && <MoreInfo key={filmId} info={film.more} />}
         {view.days.map((day) => {
           const rows = Map.groupBy(
             showings.filter((s) => s.day === day),
@@ -124,6 +137,41 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
   );
 }
 
+const STAR = "M10 1.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.1 4.7 18l1.1-6L1.4 7.8l6-.8z";
+
+/** Five stars filled to a tenth of a star, and the number of votes, linked to TMDB. */
+function Rating({ info, rating }: { info: FilmInfo; rating: number }) {
+  const t = useTranslations("more");
+  const region = REGION[useLocale()];
+  const label = `${rating.toLocaleString(region, { maximumFractionDigits: 1 })}/10`;
+  const stars = (
+    <svg aria-hidden width="100" height="20" fill="currentColor">
+      {[0, 20, 40, 60, 80].map((x) => (
+        <path key={x} d={STAR} transform={`translate(${x})`} />
+      ))}
+    </svg>
+  );
+  return (
+    <p className="flex items-center gap-1.5">
+      <span role="img" aria-label={label} title={label} className="relative text-line">
+        {stars}
+        <span className="absolute inset-y-0 left-0 overflow-hidden text-ink" style={{ width: `${rating * 10}%` }}>
+          {stars}
+        </span>
+      </span>
+      <a
+        href={info.links.find((l) => l.name === "TMDB")!.url}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={t("votes", { count: info.votes })}
+        className="py-1 underline-offset-2 hover:underline"
+      >
+        ({info.votes.toLocaleString(region)})
+      </a>
+    </p>
+  );
+}
+
 function MoreInfo({ info }: { info: FilmInfo }) {
   const t = useTranslations("more");
   const region = REGION[useLocale()];
@@ -134,12 +182,6 @@ function MoreInfo({ info }: { info: FilmInfo }) {
         {t("label")}
       </summary>
       <div className="mt-3 grid gap-3 text-mute">
-        {info.rating !== null && (
-          <p>
-            <strong className="text-base text-ink">{info.rating.toLocaleString(region, { maximumFractionDigits: 1 })}/10</strong>{" "}
-            {t("votes", { count: info.votes })}
-          </p>
-        )}
         {info.cast.length > 0 && (
           <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
             {info.cast.map(({ name, character }) => (
@@ -150,13 +192,6 @@ function MoreInfo({ info }: { info: FilmInfo }) {
           </ul>
         )}
         {info.countries.length > 0 && <p>{info.countries.map((c) => countries.of(c)).join(", ")}</p>}
-        <p className="flex gap-4">
-          {info.links.map(({ name, url }) => (
-            <a key={name} href={url} target="_blank" rel="noreferrer" className="py-2 underline underline-offset-2">
-              {name}
-            </a>
-          ))}
-        </p>
       </div>
     </details>
   );
