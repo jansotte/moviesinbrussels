@@ -3,7 +3,7 @@ import { collect } from "./collect";
 import { getDb } from "./db/client";
 import { collectionRun } from "./db/schema";
 
-/** On globalThis because Next.js bundles the scheduler and the refresh button separately. */
+/** On globalThis to survive development reloads. */
 const shared = globalThis as { collecting?: Promise<unknown> };
 
 /** Collects every cinema, unless the last successful collection is recent enough. Returns whether it did. */

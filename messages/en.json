@@ -1,5 +1,6 @@
 {
   "title": "Movies in Brussels",
+  "description": "The screenings of 11 Brussels cinemas in one timetable.",
   "timetable": "Timetable",
   "picks": "Daily picks",
   "language": "Language",
@@ -18,7 +19,7 @@
   "originalTitle": "Original title: {title}",
   "minutes": "{n} min",
   "booking": "Book {time}, {cinema}",
-  "tmdb": "Posters and synopses: TMDB. This product uses the TMDB API for personal use but is not endorsed or certified by TMDB.",
+  "tmdb": "Posters and synopses: TMDB. This product uses the TMDB API for non-commercial purposes but is not endorsed or certified by TMDB.",
   "release": {
     "label": "Release",
     "all": "All",
@@ -69,7 +70,7 @@
     "none": "No screenings",
     "not_published": "Programme not published yet",
     "failed": "Update failed",
-    "not_covered": "Cinema not covered yet"
+    "not_covered": "See the cinema's website"
   },
   "more": {
     "label": "More info",

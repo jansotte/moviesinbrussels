@@ -9,12 +9,12 @@ Needs Node 24 or later and pnpm.
 ```sh
 cp .env.example .env   # then add a free TMDB key: posters, synopses and reliable film matching
 pnpm install
+pnpm collect           # reads every cinema, about a minute
 pnpm start             # http://localhost:3000
 ```
 
-The first start collects every cinema before the page opens, which takes about a minute. While the
-app runs, it updates itself when the programme is more than six hours old. "Refresh" updates it
-sooner, at most every 30 minutes. Pages never contact the cinemas.
+Pages never contact the cinemas: run `pnpm collect` again for fresh screenings. With `pnpm dev`, a
+"Refresh" button does the same, at most every 30 minutes.
 
 | Command | |
 |---|---|
@@ -56,5 +56,16 @@ screenings stay, marked as not updated.
 `src/connectors` (one file per cinema) → `src/collect.ts` → `src/match` (film identity) → SQLite →
 `src/queries.ts` → `src/view.ts` → `src/components`. Texts are in `messages`.
 
-To host it, set `DATABASE_URL` and `DATABASE_AUTH_TOKEN` to a hosted libSQL database. On a host without
-a permanent server, run `pnpm collect` on a schedule instead of relying on the built-in update.
+## Online
+
+The website runs on Vercel and only reads a [Turso](https://turso.tech) database. Once a day,
+`.github/workflows/collect.yml` runs `pnpm collect`, which creates the tables and fills them.
+
+| Setting | Vercel | GitHub Actions secret |
+|---|---|---|
+| `DATABASE_URL` | `libsql://…` | same |
+| `DATABASE_AUTH_TOKEN` | read-only token | read and write token |
+| `TMDB_API_KEY` | not needed | yes |
+
+Aventure is left out online, because Cinebel allows personal use only. GitHub stops scheduled runs
+after 60 days without a commit: start them again from the Actions page.

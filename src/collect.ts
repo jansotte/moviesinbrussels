@@ -1,4 +1,5 @@
 import { and, eq, gte, lt } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import overrides from "../config/film-overrides.json";
 import { cinemaById } from "./cinemas";
 import { config } from "./config";
@@ -52,37 +53,40 @@ async function storeCinema(db: Db, cinemaId: string, fetched: PromiseSettledResu
       }
     }
     const films = new Map(found.flatMap((s) => s.films).map((f) => [f.key, f]));
-    await db.transaction(async (tx) => {
-      // Past screenings stay: sites drop them during the day.
-      await tx.delete(screening).where(and(eq(screening.cinemaId, cinemaId), gte(screening.startsAt, startedAt)));
-      for (const f of films.values()) {
-        const row = { ...f, cinemaId };
-        // Until it is matched, a new film stands on its own: its screenings are never hidden.
-        const alone = localFilm([row]);
-        await tx.insert(film).values(alone).onConflictDoNothing();
-        await tx.insert(sourceFilm).values({ ...row, filmId: alone.id }).onConflictDoUpdate({ target: [sourceFilm.cinemaId, sourceFilm.key], set: row });
-      }
-      for (const { ref, films: shown, ...s } of found) {
-        const row = {
-          ...s,
-          id: `${cinemaId}:${ref}`,
-          cinemaId,
-          filmKeys: shown.map((f) => f.key),
-          tags: [...new Set([...s.tags, ...statedTags([s.label, ...shown.map((f) => f.title)].join(" ; "))])],
-          day: localDay(s.startsAt),
-          collectedAt: startedAt,
-        };
-        await tx.insert(screening).values(row).onConflictDoUpdate({ target: screening.id, set: row });
-      }
-      const filled = new Set(found.map((s) => localDay(s.startsAt)));
-      await tx.insert(collectionRun).values({
-        ...run,
-        finishedAt: new Date().toISOString(),
-        status: "ok",
-        screenings: found.length,
-        publishedThrough: publishedThrough(days, filled, cinemaById.get(cinemaId)!.weekly),
-      });
+    // One batch: all or nothing, and a single exchange with a distant database.
+    const statements: BatchItem<"sqlite">[] = [];
+    // Past screenings stay: sites drop them during the day.
+    const wipe = db.delete(screening).where(and(eq(screening.cinemaId, cinemaId), gte(screening.startsAt, startedAt)));
+    for (const f of films.values()) {
+      const row = { ...f, cinemaId };
+      // Until it is matched, a new film stands on its own: its screenings are never hidden.
+      const alone = localFilm([row]);
+      statements.push(
+        db.insert(film).values(alone).onConflictDoNothing(),
+        db.insert(sourceFilm).values({ ...row, filmId: alone.id }).onConflictDoUpdate({ target: [sourceFilm.cinemaId, sourceFilm.key], set: row }),
+      );
+    }
+    for (const { ref, films: shown, ...s } of found) {
+      const row = {
+        ...s,
+        id: `${cinemaId}:${ref}`,
+        cinemaId,
+        filmKeys: shown.map((f) => f.key),
+        tags: [...new Set([...s.tags, ...statedTags([s.label, ...shown.map((f) => f.title)].join(" ; "))])],
+        day: localDay(s.startsAt),
+        collectedAt: startedAt,
+      };
+      statements.push(db.insert(screening).values(row).onConflictDoUpdate({ target: screening.id, set: row }));
+    }
+    const filled = new Set(found.map((s) => localDay(s.startsAt)));
+    const done = db.insert(collectionRun).values({
+      ...run,
+      finishedAt: new Date().toISOString(),
+      status: "ok",
+      screenings: found.length,
+      publishedThrough: publishedThrough(days, filled, cinemaById.get(cinemaId)!.weekly),
     });
+    await db.batch([wipe, ...statements, done]);
     return { cinemaId, ok: true, screenings: found.length };
   } catch (error) {
     const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -106,17 +110,16 @@ export async function rematch(db: Db, directory: FilmDirectory | null, now = new
   const used = new Set(recent.flatMap((s) => s.keys.map((key) => assignmentKey({ cinemaId: s.cinemaId, key }))));
   const entries = (await db.select().from(sourceFilm)).filter((f) => used.has(assignmentKey(f)));
   const result = await matchFilms(entries, overrides as Override[], directory);
-  await db.transaction(async (tx) => {
-    for (const row of result.films.values()) {
-      await tx.insert(film).values(row).onConflictDoUpdate({ target: film.id, set: row });
-    }
-    for (const f of entries) {
-      await tx
+  const [first, ...others]: BatchItem<"sqlite">[] = [
+    ...[...result.films.values()].map((row) => db.insert(film).values(row).onConflictDoUpdate({ target: film.id, set: row })),
+    ...entries.map((f) =>
+      db
         .update(sourceFilm)
         .set({ filmId: result.assignments.get(assignmentKey(f)) })
-        .where(and(eq(sourceFilm.cinemaId, f.cinemaId), eq(sourceFilm.key, f.key)));
-    }
-  });
+        .where(and(eq(sourceFilm.cinemaId, f.cinemaId), eq(sourceFilm.key, f.key))),
+    ),
+  ];
+  if (first) await db.batch([first, ...others]);
   return result;
 }
 

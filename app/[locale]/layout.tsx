@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { Instrument_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { routing } from "@/routing";
@@ -7,7 +8,10 @@ import "../globals.css";
 
 const instrument = Instrument_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-instrument" });
 
-export const metadata: Metadata = { title: "Movies in Brussels" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations();
+  return { title: t("title"), description: t("description") };
+}
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fff" },

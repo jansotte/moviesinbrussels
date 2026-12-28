@@ -4,8 +4,12 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 export const TIMEZONE = "Europe/Brussels";
 
+const databaseUrl = process.env.DATABASE_URL ?? "file:./data/movies.db";
+
 export const config = {
-  databaseUrl: process.env.DATABASE_URL ?? "file:./data/movies.db",
+  databaseUrl,
+  /** A hosted database is filled by the scheduled job (.github/workflows), never by the website. */
+  hosted: !databaseUrl.startsWith("file:"),
   databaseAuthToken: process.env.DATABASE_AUTH_TOKEN,
   cacheDir: process.env.CACHE_DIR ?? "./data/http-cache",
   tmdbToken: process.env.TMDB_API_KEY || undefined,

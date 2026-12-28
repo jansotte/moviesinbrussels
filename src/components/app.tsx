@@ -121,14 +121,18 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
         )}
       </main>
       <footer className="mt-8 flex flex-wrap items-center gap-4 border-t border-line pt-4 text-xs text-mute">
-        <button
-          disabled={refreshing}
-          onClick={() => startRefresh(async () => setFresh(!(await refresh())))}
-          className="h-9 rounded-lg border border-line px-3 text-sm font-medium text-ink disabled:opacity-60"
-        >
-          {t(refreshing ? "refreshing" : "refresh")}
-        </button>
-        <span role="status">{fresh && !refreshing && t("tooRecent")}</span>
+        {process.env.NODE_ENV === "development" && (
+          <>
+            <button
+              disabled={refreshing}
+              onClick={() => startRefresh(async () => setFresh(!(await refresh())))}
+              className="h-9 rounded-lg border border-line px-3 text-sm font-medium text-ink disabled:opacity-60"
+            >
+              {t(refreshing ? "refreshing" : "refresh")}
+            </button>
+            <span role="status">{fresh && !refreshing && t("tooRecent")}</span>
+          </>
+        )}
         <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer" className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG */}
           <img src="/tmdb.svg" alt="" className="h-3" />

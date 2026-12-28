@@ -1,5 +1,6 @@
 {
   "title": "Movies in Brussels",
+  "description": "De voorstellingen van 11 Brusselse cinema's in één uurrooster.",
   "timetable": "Uurrooster",
   "picks": "Niet te missen",
   "language": "Taal",
@@ -18,7 +19,7 @@
   "originalTitle": "Originele titel: {title}",
   "minutes": "{n} min",
   "booking": "{time} reserveren, {cinema}",
-  "tmdb": "Posters en synopsissen: TMDB. Dit product gebruikt de TMDB-API voor persoonlijk gebruik maar is niet goedgekeurd of gecertificeerd door TMDB.",
+  "tmdb": "Posters en synopsissen: TMDB. Dit product gebruikt de TMDB-API voor niet-commerciële doeleinden maar is niet goedgekeurd of gecertificeerd door TMDB.",
   "release": {
     "label": "Type",
     "all": "Alles",
@@ -69,7 +70,7 @@
     "none": "Geen voorstellingen",
     "not_published": "Programma nog niet gepubliceerd",
     "failed": "Update mislukt",
-    "not_covered": "Cinema nog niet opgenomen"
+    "not_covered": "Zie de website van de cinema"
   },
   "more": {
     "label": "Meer info",

@@ -1,0 +1,34 @@
+name: Collect screenings
+on:
+  schedule:
+    - cron: "17 3 * * *" # UTC, so 4:17 or 5:17 in Brussels
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: collect
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Film pages are reused for a week instead of being asked for again.
+      - uses: actions/cache@v6
+        with:
+          path: data/http-cache
+          key: pages-${{ github.run_id }}
+          restore-keys: pages-
+      - run: pnpm collect
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      - run: find data/http-cache -type f -mtime +7 -delete
