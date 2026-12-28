@@ -2,9 +2,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { clock, missed } from "@/filters";
 import type { FilmInfo } from "@/db/schema";
-import type { View } from "@/view";
+import type { ShowingView, View } from "@/view";
 import { Title } from "./title";
-import { filmColours, Passes, Poster, REGION, STAR, useDate, useDescribe } from "./ui";
+import { dayColour, filmColours, Passes, Poster, REGION, STAR, useDate, useDescribe } from "./ui";
 
 interface Props {
   view: View;
@@ -17,8 +17,6 @@ interface Props {
 /** A film and all its coming screenings this week, whatever the active filters. */
 export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
   const t = useTranslations();
-  const date = useDate();
-  const describe = useDescribe();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
@@ -29,7 +27,6 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
   }, [filmId]);
 
   const film = view.films[filmId];
-  const cinemaOf = new Map(view.cinemas.map((c) => [c.id, c]));
   const showings = view.showings.filter((s) => s.filmIds.includes(filmId) && (s.day !== view.days[0] || !missed(s, now)));
   return (
     <dialog
@@ -37,7 +34,7 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
       aria-labelledby="film-title"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-(--film) text-(--on-film) backdrop:bg-dark/70 lg:m-auto lg:h-fit lg:w-fit lg:max-w-[1180px] lg:overflow-hidden dark:bg-bg dark:text-ink"
+      className="m-0 h-dvh max-h-none w-full max-w-none bg-(--film) text-(--on-film) backdrop:bg-dark/70 lg:m-auto lg:h-fit lg:w-fit lg:max-w-[1040px] lg:overflow-hidden dark:bg-bg dark:text-ink"
       style={filmColours(film)}
     >
       <button
@@ -49,11 +46,11 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
           <path d="M2 2l12 12M14 2L2 14" />
         </svg>
       </button>
-      <div className="lg:flex lg:max-h-[min(780px,92vh)]">
-        <Poster src={film.poster} className="aspect-2/3 w-full lg:h-[min(780px,92vh)] lg:w-auto" />
-        <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-4.5 pb-7 text-[15px] lg:w-[660px] lg:overflow-y-auto lg:px-8 lg:pt-8">
+      <div className="lg:flex lg:max-h-[min(690px,92vh)]">
+        <Poster src={film.poster} className="aspect-2/3 w-full lg:h-[min(690px,92vh)] lg:w-auto" />
+        <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-4.5 pb-7 text-[15px] lg:w-[580px] lg:gap-3 lg:overflow-y-auto lg:px-7 lg:pt-7">
           <h2 id="film-title" className="*:line-clamp-none lg:mr-12">
-            <Title film={film} height={64} area={27500} max={44} min={24} on="both" />
+            <Title film={film} height={54} area={19600} max={44} min={24} on="both" />
           </h2>
           <div className="flex flex-wrap items-center gap-x-5.5 font-medium">
             <p>{[film.directors.join(", "), film.year, film.runtime && t("minutes", { n: film.runtime })].filter(Boolean).join(", ")}</p>
@@ -63,7 +60,7 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
           {film.more && (
             <div className="flex flex-wrap gap-x-5">
               {film.more.links.map(({ name, url }) => (
-                <a key={name} href={url} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-1.5 font-semibold underline underline-offset-3">
+                <a key={name} href={url} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center lg:h-8 gap-1.5 font-semibold underline underline-offset-3">
                   {name}
                   <svg aria-hidden width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6">
                     <path d="M4.5 2H2v8h8V7.5M7 1.5h3.5V5M10.5 1.5l-5 5" />
@@ -72,42 +69,84 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
               ))}
             </div>
           )}
-          {film.synopsis && <p className="max-w-[580px] leading-[1.5] lg:text-base">{film.synopsis}</p>}
+          {film.synopsis && <p className="leading-[1.5]">{film.synopsis}</p>}
           {film.more && film.more.cast.length + film.more.countries.length > 0 && <MoreInfo key={filmId} info={film.more} />}
-          <ul className="grid grid-cols-3 gap-1.5 pt-1 lg:mt-auto lg:grid-cols-4">
-            {showings.map((s) => {
-              const cinema = cinemaOf.get(s.cinemaId)!;
-              const others = s.filmIds.filter((id) => id !== filmId);
-              return (
-                <li key={s.id} className="flex flex-col bg-(--on-film) text-sm leading-[18px] font-medium text-(--film) dark:bg-(--film) dark:text-(--on-film)">
-                  <a
-                    href={s.bookingUrl ?? cinema.website}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={s.room ?? undefined}
-                    className="flex flex-1 flex-col px-2.5 pt-2 pb-2.5"
-                  >
-                    <span className="sr-only">{t("booking")}</span>
-                    <span>{s.day === view.days[0] ? t("today") : date(s.day, { weekday: "short", day: "numeric" })}</span>
-                    <strong className="text-[25px] leading-[29px] font-[850] lg:text-[27px] lg:leading-[31px] font-stretch-[80%]">{clock(s.start)}</strong>
-                    <strong>{cinema.name}</strong>
-                    <span className="mb-2">{describe(s)}</span>
-                    <span className="mt-auto">
-                      <Passes cinema={cinema} exceptions={s.passExceptions} />
-                    </span>
-                  </a>
-                  {others.map((id) => (
-                    <button key={id} onClick={() => onSelect(id)} className="px-2.5 pb-2.5 text-left underline underline-offset-3">
-                      {t("with", { title: view.films[id].title })}
-                    </button>
-                  ))}
-                </li>
-              );
-            })}
-          </ul>
+          <div className="grid gap-1.5 pt-1 lg:mt-auto">
+            {view.days.map((d) => (
+              <Day key={d} view={view} day={d} filmId={filmId} showings={showings.filter((s) => s.day === d)} onSelect={onSelect} />
+            ))}
+          </div>
         </div>
       </div>
     </dialog>
+  );
+}
+
+interface DayProps extends Pick<Props, "view" | "filmId" | "onSelect"> {
+  day: string;
+  showings: ShowingView[];
+}
+
+/** One block per day, in the day's colour; one row per cinema; under each time, its version. */
+function Day({ view, day, filmId, showings, onSelect }: DayProps) {
+  const t = useTranslations();
+  const date = useDate();
+  const describe = useDescribe();
+  if (showings.length === 0) return null;
+  const isToday = day === view.days[0];
+  // A screening that refuses a pass gets its own row, with its own logos.
+  const rowOf = (s: ShowingView) => [s.cinemaId, ...s.passExceptions].join();
+  return (
+    <section className="bg-(--on-film) font-medium text-(--film) lg:grid lg:grid-cols-[94px_minmax(0,1fr)] dark:bg-(--film) dark:text-(--on-film)">
+      <h3
+        className="px-3 py-[7px] font-display text-[15px] leading-[1.1] font-extrabold text-dark lg:pt-[9px] lg:pr-0 lg:pl-2.5 lg:text-base lg:leading-[1.1] lg:font-stretch-[78%]"
+        style={{ background: dayColour(day) }}
+      >
+        <span className="lg:hidden">{isToday ? t("today") : date(day, { weekday: "long", day: "numeric" })}</span>
+        <span className="max-lg:hidden">{isToday ? t("today") : date(day, { weekday: "short", day: "numeric" })}</span>
+      </h3>
+      <ul className="px-3">
+        {[...new Set(showings.map(rowOf))].map((row) => {
+          const own = showings.filter((s) => rowOf(s) === row);
+          const cinema = view.cinemas.find((c) => c.id === own[0].cinemaId)!;
+          return (
+            <li
+              key={row}
+              className="grid grid-cols-[126px_minmax(0,1fr)] gap-x-3 border-current/35 pt-2 pb-1.5 not-first:border-t lg:grid-cols-[178px_minmax(0,1fr)] lg:pt-[5px] lg:pb-[3px]"
+            >
+              <div className="flex flex-col gap-[5px] pt-[3px] lg:h-[26px] lg:flex-row lg:items-center lg:gap-[9px] lg:pt-0">
+                <strong
+                  className={`font-display text-[17px] leading-[1.1] font-[850] whitespace-nowrap ${cinema.name.length > 12 ? "font-stretch-[68%]" : "font-stretch-[88%]"}`}
+                >
+                  {cinema.name}
+                </strong>
+                <Passes cinema={cinema} exceptions={own[0].passExceptions} />
+              </div>
+              <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 lg:gap-x-1.5 lg:gap-y-1">
+                {own.map((s) => (
+                  <div key={s.id} className={`text-[13px] leading-4 font-stretch-[90%] ${s.filmIds.length > 1 ? "col-span-full" : ""}`}>
+                    <a href={s.bookingUrl ?? cinema.website} target="_blank" rel="noreferrer" title={s.room ?? undefined} className="block min-h-11">
+                      <span className="sr-only">
+                        {t("booking")} {cinema.name}
+                      </span>
+                      <strong className="block text-2xl leading-[25px] font-[850] font-stretch-[80%]">{clock(s.start)}</strong>
+                      {describe(s)}
+                    </a>
+                    {s.filmIds
+                      .filter((id) => id !== filmId)
+                      .map((id) => (
+                        <button key={id} onClick={() => onSelect(id)} className="block py-1 text-left underline underline-offset-3">
+                          {t("with", { title: view.films[id].title })}
+                        </button>
+                      ))}
+                  </div>
+                ))}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -136,7 +175,7 @@ function Rating({ info, rating }: { info: FilmInfo; rating: number }) {
         target="_blank"
         rel="noreferrer"
         aria-label={t("votes", { count: info.votes })}
-        className="inline-flex h-11 items-center underline underline-offset-3"
+        className="inline-flex h-11 items-center lg:h-8 underline underline-offset-3"
       >
         ({info.votes.toLocaleString(region)})
       </a>
