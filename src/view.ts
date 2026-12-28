@@ -1,3 +1,4 @@
+import { normaliseTitle } from "./match/normalise";
 import type { Programme } from "./queries";
 import type { Locale } from "./routing";
 
@@ -8,7 +9,9 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
   const byName = cinemas.toSorted((a, b) => a.cinema.name.localeCompare(b.cinema.name, "fr"));
   const films = Object.fromEntries(
     showings.flatMap((s) => s.films).map((f) => {
-      const title = { fr: f.titleFr, nl: f.titleNl, en: f.titleEn }[locale] ?? f.title;
+      const titles = { fr: f.titleFr, nl: f.titleNl, en: f.titleEn };
+      const readable = /\p{Script=Latin}/u.test(f.title) ? f.title : (f.titleEn ?? f.title);
+      const title = titles[locale] ?? readable;
       const own = { fr: f.synopsisFr, nl: f.synopsisNl, en: f.synopsisEn }[locale];
       return [
         f.id,
@@ -22,7 +25,8 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
           synopsis: own ?? f.synopsisEn ?? f.synopsisFr,
           poster: f.posterPath && POSTER + f.posterPath,
           more: f.more,
-          release: f.release,
+          /** Every title and the directors, to search in. */
+          search: [f.title, ...Object.values(titles), ...f.directors].map((s) => s && normaliseTitle(s)).filter(Boolean).join(" "),
         },
       ];
     }),
@@ -44,7 +48,7 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
       tags: s.tags,
       passExceptions: s.passExceptions,
       bookingUrl: s.bookingUrl,
-      pick: s.pick,
+      release: s.release,
     })),
     cinemas: byName.map(({ cinema, ...state }) => ({ ...cinema, ...state })),
   };

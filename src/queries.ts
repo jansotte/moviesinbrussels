@@ -1,14 +1,14 @@
-import { gte } from "drizzle-orm";
-import { cinemas, isUgc } from "./cinemas";
+import { and, gte, lte } from "drizzle-orm";
+import { cinemas } from "./cinemas";
 import { config } from "./config";
 import { connectors } from "./connectors";
 import type { Db } from "./db/client";
 import { collectionRun, film, screening, sourceFilm } from "./db/schema";
-import { classifyFilms, isDailyPick, type FilmScreening, type Release } from "./domain/classify";
+import { classify, type Release } from "./domain/classify";
 import { dayStatus, type DayStatus } from "./domain/programme";
-import { addDays, dayRange, minutesInto, programmeWeekStart, today, type Day } from "./domain/time";
+import { addDays, dayRange, minutesInto, today, type Day } from "./domain/time";
 
-export type Film = typeof film.$inferSelect & { release: Release };
+export type Film = typeof film.$inferSelect;
 export type Audio = "original" | "fr" | "nl" | "silent" | "unknown";
 
 export interface Showing {
@@ -28,7 +28,7 @@ export interface Showing {
   tags: string[];
   passExceptions: string[];
   bookingUrl: string | null;
-  pick: boolean;
+  release: Release;
 }
 
 export interface CinemaDay {
@@ -40,63 +40,50 @@ export interface CinemaDay {
 const DEFAULT_RUNTIME = 100;
 const covered = new Set(connectors.map((c) => c.cinemaId));
 
-/** The French version of a French film is its original version. */
-const resolveAudio = (audio: string, film: Film) => (audio === film.originalLanguage ? "original" : audio) as Audio;
+/**
+ * Cinemas write "VF" on French films too, although that is their original version. "fr" and "nl"
+ * therefore mean dubbed here, and a film whose original language we do not know stays "unknown".
+ */
+export function resolveAudio(audio: string, { originalLanguage }: Pick<Film, "originalLanguage">): Audio {
+  if (audio !== "fr" && audio !== "nl") return audio as Audio;
+  if (!originalLanguage) return "unknown";
+  return audio === originalLanguage ? "original" : audio;
+}
 
 /** Everything the interface needs for the whole window, classified before any filter applies. */
 export async function loadProgramme(db: Db, now = new Date()) {
   const first = today(now);
   const days = dayRange(first, config.windowDays);
-  const historyStart = addDays(programmeWeekStart(first), -7);
   const [rows, sources, films, runs] = await Promise.all([
-    db.select().from(screening).where(gte(screening.day, historyStart)).orderBy(screening.startsAt, screening.id),
+    db.select().from(screening).where(and(gte(screening.day, first), lte(screening.day, days.at(-1)!))).orderBy(screening.startsAt, screening.id),
     db.select().from(sourceFilm),
     db.select().from(film),
-    db.select().from(collectionRun).where(gte(collectionRun.toDay, historyStart)).orderBy(collectionRun.id),
+    db.select().from(collectionRun).where(gte(collectionRun.toDay, addDays(first, -14))).orderBy(collectionRun.id),
   ]);
   const filmIdOf = new Map(sources.map((s) => [`${s.cinemaId}\n${s.key}`, s.filmId]));
   const filmIds = (r: (typeof rows)[number]) => [
     ...new Set(r.filmKeys.map((k) => filmIdOf.get(`${r.cinemaId}\n${k}`)).filter((id) => id != null)),
   ];
-  const history: FilmScreening[] = rows.flatMap((r) => filmIds(r).map((filmId) => ({ ...r, filmId })));
-  const release = classifyFilms(history.filter((h) => h.day >= first && h.day <= days.at(-1)!), config.wideReleaseThreshold);
-  const filmById = new Map(films.map((f): [string, Film] => [f.id, { ...f, release: release.get(f.id) ?? "rare" }]));
+  const releaseOf = classify(rows.flatMap((r) => filmIds(r).map((filmId) => ({ ...r, filmId }))), config.wideReleaseThreshold);
+  const filmById = new Map(films.map((f) => [f.id, f]));
 
-  const observedDays = new Set(
-    runs.flatMap((r) =>
-      r.status === "ok" && r.publishedThrough
-        ? dayRange(r.fromDay, config.windowDays).filter((d) => d <= r.publishedThrough!).map((d) => `${r.cinemaId} ${d}`)
-        : [],
-    ),
-  );
-  const pickContext = {
-    history,
-    from: first,
-    release,
-    observed: (cinemaId: string, day: Day) => observedDays.has(`${cinemaId} ${day}`),
-    isUgc,
-    ugcCinemaIds: [...covered].filter(isUgc),
-  };
-
-  const showings = rows
-    .filter((r) => r.day >= first && r.day <= days.at(-1)!)
-    .flatMap((r): Showing[] => {
-      const ids = filmIds(r);
-      const shown = ids.map((id) => filmById.get(id)).filter((f) => f != null);
-      if (shown.length === 0) return [];
-      const start = minutesInto(r.day, r.startsAt);
-      const runtime = shown.reduce((n, f) => n + (f.runtime ?? 0), 0) || DEFAULT_RUNTIME;
-      return [
-        {
-          ...r,
-          films: shown,
-          start,
-          end: r.endsAt ? minutesInto(r.day, r.endsAt) : start + runtime,
-          audio: resolveAudio(r.audio, shown[0]),
-          pick: ids.some((filmId) => isDailyPick({ ...r, filmId }, pickContext)),
-        },
-      ];
-    });
+  const showings = rows.flatMap((r): Showing[] => {
+    const ids = filmIds(r);
+    const shown = ids.map((id) => filmById.get(id)).filter((f) => f != null);
+    if (shown.length === 0) return [];
+    const start = minutesInto(r.day, r.startsAt);
+    const runtime = shown.reduce((n, f) => n + (f.runtime ?? 0), 0) || DEFAULT_RUNTIME;
+    return [
+      {
+        ...r,
+        films: shown,
+        start,
+        end: r.endsAt ? minutesInto(r.day, r.endsAt) : start + runtime,
+        audio: resolveAudio(r.audio, shown[0]),
+        release: ids.some((filmId) => releaseOf({ ...r, filmId }) === "rare") ? "rare" : "wide",
+      },
+    ];
+  });
 
   const cinemaStates = cinemas.map((cinema) => {
     const own = runs.filter((r) => r.cinemaId === cinema.id);

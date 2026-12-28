@@ -40,10 +40,12 @@ screenings stay, marked as not updated.
 
 ## Rules
 
-- **Rare**: shown in one or two of the 11 cinemas over the 7 days. **Wide**: three or more (`WIDE_RELEASE_THRESHOLD`).
-- **Daily picks**: rare films. Films showing only at UGC are left out, unless UGC labels them (Kult,
-  preview) or they have at most two screenings in the week and in the week before. That last check
-  needs two weeks of collected programmes.
+- **Rare**: shown in one or two of the 11 cinemas over the 7 days. **Wide**: three or more
+  (`WIDE_RELEASE_THRESHOLD`). A film showing only at UGC is wide, except the screenings UGC labels as
+  special (Kult, previews and so on; "Family Selection" does not count).
+- **Daily picks**: the day's rare screenings.
+- **Version**: "dubbed" means the film was shot in another language, according to TMDB. Cinemas write
+  "VF" on French films too; the app calls those the original version.
 - **Same film**: matched through TMDB by title and director. Correct a wrong match in
   `config/film-overrides.json`: `{ "title": "Dune", "tmdbId": 438631 }`, or `"tmdbId": null` to keep an
   entry separate.

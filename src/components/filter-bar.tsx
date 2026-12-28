@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import type { PassId } from "@/cinemas";
 import { AUDIO, noFilters, PASSES, showsCinema, SUBTITLES, type Filters } from "@/filters";
 import type { CinemaView } from "@/view";
-import { Dropdown, PASS_NAME, RareDot, Segments, Toggle, useDate } from "./ui";
+import { Dropdown, PASS_NAME, PassLogo, RareDot, Segments, Toggle, useDate } from "./ui";
 
 const flip = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
@@ -69,10 +69,11 @@ export function FilterBar({ cinemas, filters, onChange, showRelease }: Props) {
                 <label htmlFor={c.id} className="text-sm font-semibold text-ink">
                   {c.name}
                 </label>
-                {c.source === "aggregator" && t("viaAggregator")}
-                {PASSES.map((id) => (
-                  <PassLine key={id} cinema={c} pass={id} />
-                ))}
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  {PASSES.map((id) => (
+                    <PassLine key={id} cinema={c} pass={id} />
+                  ))}
+                </div>
               </div>
             </li>
           ))}
@@ -104,23 +105,23 @@ export function FilterBar({ cinemas, filters, onChange, showRelease }: Props) {
   );
 }
 
-/** "Cineville accepted (on site only)", linked to its source. */
+/** The pass's logo, linked to its source, and any conditions. */
 function PassLine({ cinema, pass }: { cinema: CinemaView; pass: PassId }) {
   const t = useTranslations();
   const date = useDate();
   const { status, conditions, sourceUrl, checkedOn } = cinema.passes[pass];
   return (
-    <span>
+    <span className="flex items-center gap-2">
       <a
         href={sourceUrl}
         target="_blank"
         rel="noreferrer"
+        className="shrink-0"
         title={t("cinemas.source", { date: date(checkedOn, { day: "numeric", month: "long", year: "numeric" }) })}
-        className={`underline decoration-line underline-offset-2 ${status === "accepted" ? "font-semibold text-ink" : ""}`}
       >
-        {t(`pass.${status}`, { pass: PASS_NAME[pass] })}
+        <PassLogo pass={pass} status={status} />
       </a>
-      {conditions.length > 0 && ` (${conditions.map((c) => t(`passConditions.${c}` as "passConditions.onSiteOnly")).join(", ")})`}
+      {conditions.map((c) => t(`passConditions.${c}` as "passConditions.onSiteOnly")).join(", ")}
     </span>
   );
 }

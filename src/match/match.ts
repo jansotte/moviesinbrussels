@@ -157,8 +157,11 @@ async function findOnTmdb(group: FilmToMatch[], directory: FilmDirectory): Promi
   const directors = group.flatMap((f) => f.directors);
   const years = group.map((f) => f.year).filter((y) => y !== null);
   const found = new Map<number, { details: TmdbDetails; similarity: number; yearsApart: number }>();
-  for (const title of titles) {
-    for (const { id, release_date } of (await directory.search(title)).slice(0, 6)) {
+  // By year only when the title alone finds nothing: a common title hides new films, and cinemas get years wrong.
+  const searches = [undefined, ...new Set(years)].flatMap((year) => titles.map((title) => ({ title, year })));
+  for (const { title, year: searchYear } of searches) {
+    if (searchYear && found.size) break;
+    for (const { id, release_date } of (await directory.search(title, searchYear)).slice(0, 6)) {
       if (found.has(id)) continue;
       const details = await directory.details(id);
       const known = [

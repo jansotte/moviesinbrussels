@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { clock, lanes } from "@/filters";
 import type { CinemaView, ShowingView, View } from "@/view";
-import { Passes, RareDot, useDate, useDescribe } from "./ui";
+import { Passes, RareDot, useDescribe } from "./ui";
 
 interface Props {
   view: View;
@@ -15,24 +15,11 @@ interface Props {
 
 const LANE = 34;
 const titleOf = (s: ShowingView, films: View["films"]) => s.filmIds.map((id) => films[id].title).join(" + ");
-const isRare = (s: ShowingView, films: View["films"]) => s.filmIds.some((id) => films[id].release === "rare");
-
-export function useUpdated() {
-  const t = useTranslations();
-  const date = useDate();
-  return (c: CinemaView) =>
-    c.updatedAt
-      ? t("updated", {
-          when: date(c.updatedAt, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }),
-        })
-      : t("neverUpdated");
-}
 
 /** Cinemas as rows, hours as columns, blocks as long as the film. */
 export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props) {
   const t = useTranslations();
   const describe = useDescribe();
-  const updated = useUpdated();
   const from = Math.floor(Math.min(...showings.map((s) => s.start), 720) / 60);
   const to = Math.ceil(Math.max(...showings.map((s) => s.end), 1380) / 60);
   const x = (minutes: number) => `${((minutes / 60 - from) / (to - from)) * 100}%`;
@@ -69,10 +56,8 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
                 </h2>
                 <Passes cinema={c} />
                 <p className="text-xs text-mute">
-                  {updated(c)}
                   {c.failing && <strong className="block text-accent">{t("failing")}</strong>}
                   {partial && <span className="block">{t("partial")}</span>}
-                  {c.source === "aggregator" && <span className="block">{t("viaAggregator")}</span>}
                 </p>
               </div>
               <div className="relative min-w-0 flex-1" style={{ minHeight: (Math.max(-1, ...lane) + 1) * LANE + 12 }}>
@@ -87,7 +72,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
                 {own.map((s, i) => {
                   const title = titleOf(s, view.films);
                   const past = now !== null && s.start < now;
-                  const rare = isRare(s, view.films);
+                  const rare = s.release === "rare";
                   const colour = past ? "bg-panel text-past-ink" : rare ? "border-l-3 border-accent bg-rare text-rare-ink" : "bg-block";
                   return (
                     <button
@@ -116,7 +101,6 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
 export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
   const t = useTranslations();
   const describe = useDescribe();
-  const updated = useUpdated();
   const cinemaOf = new Map(cinemas.map((c) => [c.id, c]));
   const upcoming = showings.filter((s) => now === null || s.start >= now).toSorted((a, b) => a.start - b.start);
   return (
@@ -133,10 +117,10 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
             <button onClick={() => onSelect(s.filmIds[0])} className="grid w-full grid-cols-[3.5rem_1fr] py-3 text-left">
               <strong className="font-semibold">{clock(s.start)}</strong>
               <span className="grid gap-0.5">
-                <span className={`font-semibold ${isRare(s, view.films) ? "text-accent" : ""}`}>
-                  {isRare(s, view.films) && <RareDot />}
+                <span className={`font-semibold ${s.release === "rare" ? "text-accent" : ""}`}>
+                  {s.release === "rare" && <RareDot />}
                   {titleOf(s, view.films)}
-                  {isRare(s, view.films) && <span className="sr-only"> ({t("release.rare")})</span>}
+                  {s.release === "rare" && <span className="sr-only"> ({t("release.rare")})</span>}
                 </span>
                 <span className="text-sm text-mute">
                   {cinemaOf.get(s.cinemaId)!.name} · {describe(s)}
@@ -148,20 +132,14 @@ export function List({ view, day, cinemas, showings, now, onSelect }: Props) {
         ))}
       </ul>
       <ul className="mt-6 grid gap-2 border-t border-line pt-4 text-xs text-mute">
-        {cinemas.map((c) => (
-          <li key={c.id}>
-            <strong className="text-ink">{c.name}</strong>{" "}
-            {[
-              c.days[day].status !== "screenings" && t(`status.${c.days[day].status}` as "status.none"),
-              c.days[day].partial && t("partial"),
-              c.failing && t("failing"),
-              updated(c),
-              c.source === "aggregator" && t("viaAggregator"),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </li>
-        ))}
+        {cinemas
+          .filter((c) => c.days[day].status !== "screenings" || c.days[day].partial)
+          .map((c) => (
+            <li key={c.id}>
+              <strong className="text-ink">{c.name}</strong>{" "}
+              {t(c.days[day].partial ? "partial" : (`status.${c.days[day].status}` as "status.none"))}
+            </li>
+          ))}
       </ul>
     </>
   );

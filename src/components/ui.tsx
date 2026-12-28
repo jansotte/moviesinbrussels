@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactNode } from "react";
+import type { PassId, PassStatus } from "@/cinemas";
 import { PASSES } from "@/filters";
 import type { CinemaView, ShowingView } from "@/view";
 
@@ -85,25 +86,29 @@ export function Dropdown({ label, count, children }: { label: string; count: num
   );
 }
 
-/** Both passes, always: struck through when not accepted, "?" when unconfirmed. */
-export function Passes({ cinema, exceptions = [] }: { cinema: CinemaView; exceptions?: string[] }) {
-  const t = useTranslations("pass");
+/** The pass's logo, in colour when accepted and greyed out when not; "?" when unconfirmed. */
+export function PassLogo({ pass, status }: { pass: PassId; status: PassStatus }) {
+  const label = useTranslations("pass")(status, { pass: PASS_NAME[pass] });
   return (
-    <span className="flex gap-2 text-xs">
-      {PASSES.map((id) => {
-        const status = exceptions.includes(id) ? "not_accepted" : cinema.passes[id].status;
-        const label = t(status, { pass: PASS_NAME[id] });
-        const look = { accepted: "font-semibold", not_accepted: "text-mute line-through", unknown: "text-mute" }[status];
-        return (
-          <span key={id} title={label} className={look}>
-            <span className="sr-only">{label}</span>
-            <span aria-hidden>
-              {id === "cineville" ? "Cineville" : "Unlimited"}
-              {status === "unknown" && " ?"}
-            </span>
-          </span>
-        );
-      })}
+    <span title={label} className="inline-flex shrink-0 items-center gap-0.5">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a 6 KB file */}
+      <img
+        src={`/passes/${pass === "cineville" ? "cineville" : "ugc-unlimited"}.png`}
+        alt={label}
+        className={`h-5 w-auto rounded ${status === "accepted" ? "" : "opacity-30 grayscale dark:opacity-50"}`}
+      />
+      {status === "unknown" && "?"}
+    </span>
+  );
+}
+
+/** Both passes, always. */
+export function Passes({ cinema, exceptions = [] }: { cinema: CinemaView; exceptions?: string[] }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      {PASSES.map((id) => (
+        <PassLogo key={id} pass={id} status={exceptions.includes(id) ? "not_accepted" : cinema.passes[id].status} />
+      ))}
     </span>
   );
 }

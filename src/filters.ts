@@ -1,5 +1,5 @@
 import type { PassId } from "./cinemas";
-import type { CinemaView, ShowingView, View } from "./view";
+import type { CinemaView, ShowingView } from "./view";
 
 export const PASSES: PassId[] = ["cineville", "ugc_unlimited"];
 export const AUDIO = ["original", "fr", "nl"] as const;
@@ -22,10 +22,10 @@ export const accepts = (c: CinemaView, pass: PassId) => c.passes[pass].status ==
 export const showsCinema = (c: CinemaView, f: Filters) =>
   !f.hidden.includes(c.id) && (f.passes.length === 0 || f.passes.some((p) => accepts(c, p)));
 
-export function showsScreening(s: ShowingView, cinema: CinemaView, films: View["films"], f: Filters): boolean {
+export function showsScreening(s: ShowingView, cinema: CinemaView, f: Filters): boolean {
   if (!showsCinema(cinema, f)) return false;
   if (f.passes.length && !f.passes.some((p) => accepts(cinema, p) && !s.passExceptions.includes(p))) return false;
-  if (f.release !== "all" && !s.filmIds.some((id) => films[id].release === f.release)) return false;
+  if (f.release !== "all" && s.release !== f.release) return false;
   // A film without dialogue suits every language.
   if (s.audio === "silent") return true;
   if (f.audio.length && !f.audio.includes(s.audio)) return false;

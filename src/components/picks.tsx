@@ -21,7 +21,7 @@ interface Props {
 export function Picks({ view, cinemas, showings, now, onSelect }: Props) {
   const t = useTranslations();
   const describe = useDescribe();
-  const picks = showings.filter((s) => s.pick && (now === null || s.start >= now));
+  const picks = showings.filter((s) => s.release === "rare" && (now === null || s.start >= now));
   if (picks.length === 0) return <p className="py-6 text-mute">{t("noMatch")}</p>;
   return (
     <div className="grid gap-x-10 md:grid-cols-2 xl:grid-cols-3">

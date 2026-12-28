@@ -58,7 +58,7 @@ export function FilmDialog({ view, filmId, now, onSelect, onClose }: Props) {
             {film.originalTitle && <p>{t("originalTitle", { title: film.originalTitle })}</p>}
             <p>{film.directors.join(", ")}</p>
             <p>{[film.year, film.runtime && t("minutes", { n: film.runtime })].filter(Boolean).join(" · ")}</p>
-            {film.release === "rare" && <p className="font-semibold text-accent">{t("release.rare")}</p>}
+            {showings.some((s) => s.release === "rare") && <p className="font-semibold text-accent">{t("release.rare")}</p>}
           </div>
         </div>
         {film.synopsis && <p className="mt-4 text-sm leading-relaxed text-mute">{film.synopsis}</p>}

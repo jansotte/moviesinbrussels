@@ -45,7 +45,7 @@ export type TmdbDetails = z.infer<typeof detailsSchema>;
 export type TmdbCandidate = z.infer<typeof searchSchema>["results"][number];
 
 export interface FilmDirectory {
-  search(title: string): Promise<TmdbCandidate[]>;
+  search(title: string, year?: number): Promise<TmdbCandidate[]>;
   details(id: number): Promise<TmdbDetails>;
 }
 
@@ -70,9 +70,9 @@ export function tmdb(db: Db, key: string): FilmDirectory {
     return JSON.parse(body);
   };
   return {
-    search: async (title) =>
+    search: async (title, year) =>
       searchSchema.parse(
-        await get(`/search/movie?${new URLSearchParams({ query: title, language: "fr-FR", include_adult: "false" })}`, 3),
+        await get(`/search/movie?${new URLSearchParams({ query: title, language: "fr-FR", include_adult: "false", ...(year && { year: String(year) }) })}`, 3),
       ).results,
     details: async (id) =>
       detailsSchema.parse(await get(`/movie/${id}?append_to_response=credits,translations,alternative_titles`, 7)),

@@ -10,6 +10,7 @@ import { FilmDialog } from "./film-dialog";
 import { FilterBar } from "./filter-bar";
 import { Picks } from "./picks";
 import { List, Timetable } from "./timetable";
+import { Search } from "./search";
 import { Segments, useDate } from "./ui";
 
 const STORAGE_KEY = "filters";
@@ -50,18 +51,19 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   };
 
+  const updatedAt = view.cinemas.map((c) => c.updatedAt ?? "").toSorted().at(-1);
   const day = view.days.includes(chosenDay) ? chosenDay : view.days[0];
   const cinemas = view.cinemas.filter((c) => showsCinema(c, filters));
   const cinemaOf = new Map(view.cinemas.map((c) => [c.id, c]));
   const active = page === "picks" ? { ...filters, release: noFilters.release } : filters;
-  const showings = view.showings.filter((s) => s.day === day && showsScreening(s, cinemaOf.get(s.cinemaId)!, view.films, active));
+  const showings = view.showings.filter((s) => s.day === day && showsScreening(s, cinemaOf.get(s.cinemaId)!, active));
   const shared = { view, day, cinemas, showings, now: day === view.days[0] ? now : null, onSelect: setFilmId };
 
   return (
     <div className="mx-auto max-w-[1600px] p-4 sm:px-8 sm:py-5">
       <header className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <h1 className="text-xl font-bold tracking-tight">{t("title")}</h1>
-        <nav aria-label={t("language")} className="ml-auto flex text-sm sm:order-last">
+        <nav aria-label={t("language")} className="ml-auto flex text-sm lg:order-last lg:ml-0">
           {locales.map((l) => (
             <a
               key={l}
@@ -74,15 +76,23 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
             </a>
           ))}
         </nav>
-        <Segments
-          label={t("title")}
-          value={page}
-          onChange={setPage}
-          options={[
-            { value: "timetable", label: t("timetable") },
-            { value: "picks", label: t("picks") },
-          ]}
-        />
+        <div className="flex w-full items-center gap-3 sm:w-auto">
+          <Segments
+            label={t("title")}
+            value={page}
+            onChange={setPage}
+            options={[
+              { value: "timetable", label: t("timetable") },
+              { value: "picks", label: t("picks") },
+            ]}
+          />
+          {updatedAt && (
+            <p className="text-xs text-mute">
+              {t("updated", { when: date(updatedAt, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) })}
+            </p>
+          )}
+        </div>
+        <Search view={view} now={now} onSelect={setFilmId} />
       </header>
       <div className="relative mb-5 flex flex-wrap gap-2.5">
         <Segments

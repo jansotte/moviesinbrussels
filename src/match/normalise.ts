@@ -34,7 +34,8 @@ export const normaliseTitle = (title: string): string => fold(cleanTitle(title))
  * inside a longer one: Le Stockel runs several directors together without separators.
  */
 function samePerson(a: string, b: string): boolean {
-  const [short, long] = [fold(a).split(" "), fold(b).split(" ")].sort((x, y) => x.length - y.length);
+  const words = (name: string) => fold(name).replaceAll("y", "i").split(" "); // Andrey, Andrei
+  const [short, long] = [words(a), words(b)].sort((x, y) => x.length - y.length);
   return short.every((word) => long.includes(word)) && (short.length > 1 || long.length === 1);
 }
 

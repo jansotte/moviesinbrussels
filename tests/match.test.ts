@@ -131,6 +131,12 @@ describe("with TMDB", () => {
     const r = await matchFilms([film("nova", "Fjord")], [{ title: "Fjord", tmdbId: 9 }], gone);
     expect([...r.assignments.values()]).toEqual(["tmdb:9"]);
   });
+  it("searches by year when homonyms hide a new film", async () => {
+    const minotaur = details(4, "Minotaur", "Minotaure", "Andrei Zvyagintsev", 2026);
+    const crowded: FilmDirectory = { search: async (_, year) => (year === 2026 ? [minotaur] : []), details: async () => minotaur };
+    const [id] = await idOf([film("nova", "Minotaur", { directors: ["Andrey Zvyagintsev"], year: 2026 })], crowded);
+    expect(id).toBe("tmdb:4");
+  });
   it("keeps unmatched shorts visible", async () => {
     const [id] = await idOf([film("nova", "Compil 3")], directory(dune));
     expect(id).toMatch(/^local:compil 3/);

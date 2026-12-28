@@ -1,12 +1,11 @@
-import { statedTags } from "../src/collect";
 import { describe, expect, it } from "vitest";
-import { classifyFilms, isDailyPick, type FilmScreening, type PickContext } from "../src/domain/classify";
+import { statedTags } from "../src/collect";
+import { classify, type FilmScreening } from "../src/domain/classify";
 import { dayStatus, publishedThrough, type RunSummary } from "../src/domain/programme";
 import { dayRange, minutesInto, programmeWeekStart, toUtc } from "../src/domain/time";
+import { resolveAudio } from "../src/queries";
 
-const s = (filmId: string, cinemaId: string, day: string, label: string | null = null): FilmScreening => ({
-  filmId, cinemaId, day, label, tags: [],
-});
+const s = (filmId: string, cinemaId: string, label: string | null = null): FilmScreening => ({ filmId, cinemaId, label });
 
 describe("time", () => {
   it("handles summer time and the change of clocks", () => {
@@ -23,40 +22,29 @@ describe("time", () => {
 });
 
 describe("wide or rare", () => {
-  const all = [s("a", "x", "1"), s("a", "y", "2"), s("a", "z", "3"), s("b", "x", "1"), s("b", "x", "2"), s("b", "y", "2")];
-  it("counts distinct cinemas, not screenings", () =>
-    expect(Object.fromEntries(classifyFilms(all, 3))).toEqual({ a: "wide", b: "rare" }));
-  it("uses the configured threshold", () => expect(classifyFilms(all, 2).get("b")).toBe("wide"));
+  const release = (all: FilmScreening[], threshold = 3) => classify(all, threshold)(all[0]);
+  it("counts distinct cinemas, not screenings", () => {
+    expect(release([s("a", "x"), s("a", "y"), s("a", "z"), s("b", "x")])).toBe("wide");
+    expect(release([s("b", "x"), s("b", "x"), s("b", "y"), s("a", "z")])).toBe("rare");
+  });
+  it("uses the configured threshold", () => expect(release([s("a", "x"), s("a", "y")], 2)).toBe("wide"));
+  it("does not call a mainstream film rare because only UGC shows it", () => {
+    expect(release([s("a", "ugc-toison-dor")])).toBe("wide");
+    expect(release([s("a", "ugc-toison-dor", "UGC Family Selection")])).toBe("wide");
+    expect(release([s("a", "ugc-toison-dor"), s("a", "palace")])).toBe("rare");
+  });
+  it.each(["UGC Kult Selection", "Avant-première"])("trusts UGC's label: %s", (label) => {
+    const all = [s("a", "ugc-toison-dor", label), s("a", "ugc-toison-dor")];
+    expect(all.map(classify(all, 3))).toEqual(["rare", "wide"]);
+  });
 });
 
-describe("daily picks", () => {
-  const monday = "2026-12-28";
-  const pick = (screening: FilmScreening, history: FilmScreening[], extra: Partial<PickContext> = {}) =>
-    isDailyPick(screening, {
-      history: [screening, ...history],
-      release: new Map([[screening.filmId, "rare"]]),
-      from: monday,
-      observed: () => true,
-      isUgc: (id) => id.startsWith("ugc"),
-      ugcCinemaIds: ["ugc-1", "ugc-2"],
-      ...extra,
-    });
-
-  it("includes rare films outside UGC, not wide releases", () => {
-    expect(pick(s("a", "nova", monday), [])).toBe(true);
-    expect(pick(s("a", "nova", monday), [], { release: new Map([["a", "wide"]]) })).toBe(false);
-  });
-  it("leaves out a mainstream film showing only at UGC", () =>
-    expect(pick(s("a", "ugc-1", monday), ["23", "24", "25"].map((d) => s("a", "ugc-2", `2026-12-${d}`)))).toBe(false));
-  it("includes what UGC labels as Kult or preview", () =>
-    expect(pick(s("a", "ugc-1", monday, "UGC Kult Selection"), [], { observed: () => false })).toBe(true));
-  it("includes a real one-off", () => expect(pick(s("a", "ugc-1", monday), [])).toBe(true));
-  it("leaves out a film ending its run", () =>
-    expect(pick(s("a", "ugc-1", monday), ["16", "17", "18"].map((d) => s("a", "ugc-1", `2026-12-${d}`)))).toBe(false));
-  it("does not count a cinema where the film no longer shows", () =>
-    expect(pick(s("a", "ugc-1", monday), [s("a", "palace", "2026-12-20")], { observed: () => false })).toBe(false));
-  it("does not guess when earlier days were never collected", () =>
-    expect(pick(s("a", "ugc-1", monday), [], { observed: (_, day) => day >= monday })).toBe(false));
+it("calls French and Dutch versions dubbed only when the film was shot in another language", () => {
+  expect(resolveAudio("fr", { originalLanguage: "fr" })).toBe("original");
+  expect(resolveAudio("fr", { originalLanguage: "en" })).toBe("fr");
+  expect(resolveAudio("nl", { originalLanguage: "fr" })).toBe("nl");
+  expect(resolveAudio("fr", { originalLanguage: null })).toBe("unknown");
+  expect(resolveAudio("original", { originalLanguage: null })).toBe("original");
 });
 
 describe("programme status", () => {

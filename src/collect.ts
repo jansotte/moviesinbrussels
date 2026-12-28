@@ -53,7 +53,7 @@ async function storeCinema(db: Db, cinemaId: string, fetched: PromiseSettledResu
     }
     const films = new Map(found.flatMap((s) => s.films).map((f) => [f.key, f]));
     await db.transaction(async (tx) => {
-      // Past screenings stay: sites drop them during the day, and Daily picks needs the history.
+      // Past screenings stay: sites drop them during the day.
       await tx.delete(screening).where(and(eq(screening.cinemaId, cinemaId), gte(screening.startsAt, startedAt)));
       for (const f of films.values()) {
         const row = { ...f, cinemaId };

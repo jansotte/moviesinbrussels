@@ -13,8 +13,6 @@ export interface Cinema {
   id: string;
   name: string;
   website: string;
-  /** "aggregator" sources are flagged in the interface. */
-  source: "official" | "aggregator";
   /** Publishes its regular programme one Wednesday-Tuesday week at a time. */
   weekly: boolean;
   passes: Record<PassId, PassInfo>;
@@ -42,7 +40,6 @@ export const cinemas: Cinema[] = [
     id: "ugc-toison-dor",
     name: "UGC Toison d'Or",
     website: "https://www.ugc.be/cinema.html?id=1",
-    source: "official",
     weekly: true,
     passes: ugcPasses,
   },
@@ -50,7 +47,6 @@ export const cinemas: Cinema[] = [
     id: "ugc-de-brouckere",
     name: "UGC De Brouckère",
     website: "https://www.ugc.be/cinema.html?id=2",
-    source: "official",
     weekly: true,
     passes: ugcPasses,
   },
@@ -58,7 +54,6 @@ export const cinemas: Cinema[] = [
     id: "flagey",
     name: "Flagey",
     website: "https://www.flagey.be/en/program/2-cinema",
-    source: "official",
     weekly: false,
     passes: { cineville: pass("accepted", CINEVILLE_LIST), ugc_unlimited: notListed.ugc_unlimited },
   },
@@ -66,7 +61,6 @@ export const cinemas: Cinema[] = [
     id: "vendome",
     name: "Vendôme",
     website: "http://www.cinema-vendome.be/",
-    source: "official",
     weekly: true,
     passes: {
       cineville: pass("accepted", "http://www.cinema-vendome.be/pratique/cineville"),
@@ -77,7 +71,6 @@ export const cinemas: Cinema[] = [
     id: "cinematek",
     name: "CINEMATEK",
     website: "https://cinematek.be/",
-    source: "official",
     weekly: false,
     passes: {
       cineville: pass("accepted", "https://cinematek.be/programme/ticketinfo", "noAdvanceBooking"),
@@ -88,7 +81,6 @@ export const cinemas: Cinema[] = [
     id: "nova",
     name: "Nova",
     website: "https://www.nova-cinema.org/",
-    source: "official",
     weekly: false,
     passes: {
       cineville: pass("accepted", "https://www.nova-cinema.org/spip.php?page=seances", "someScreeningsExcluded"),
@@ -99,7 +91,6 @@ export const cinemas: Cinema[] = [
     id: "galeries",
     name: "Galeries",
     website: "https://galeries.be/",
-    source: "official",
     weekly: true,
     passes: {
       cineville: pass("accepted", "https://galeries.be/fr/tarifs-et-abonnements/"),
@@ -116,7 +107,6 @@ export const cinemas: Cinema[] = [
     id: "aventure",
     name: "Aventure",
     website: "https://cinema-aventure.be/",
-    source: "aggregator",
     weekly: true,
     passes: { cineville: pass("accepted", CINEVILLE_LIST), ugc_unlimited: notListed.ugc_unlimited },
   },
@@ -124,7 +114,6 @@ export const cinemas: Cinema[] = [
     id: "palace",
     name: "Palace",
     website: "https://www.cinema-palace.be/",
-    source: "official",
     weekly: true,
     passes: {
       cineville: pass(
@@ -140,7 +129,6 @@ export const cinemas: Cinema[] = [
     id: "ritcs",
     name: "RITCS",
     website: "https://www.cinemaritcs.be/",
-    source: "official",
     weekly: false,
     passes: {
       cineville: pass("accepted", "https://www.cinemaritcs.be/info/ticket-info/", "freeReservation"),
@@ -151,7 +139,6 @@ export const cinemas: Cinema[] = [
     id: "stockel",
     name: "Le Stockel",
     website: "https://lightsinthecity.be/stockel/",
-    source: "official",
     weekly: true,
     passes: { cineville: pass("accepted", CINEVILLE_LIST), ugc_unlimited: notListed.ugc_unlimited },
   },

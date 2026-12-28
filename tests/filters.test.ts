@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { brusselsClock, clock, lanes, noFilters, showsScreening, type Filters } from "../src/filters";
-import type { CinemaView, ShowingView, View } from "../src/view";
+import type { CinemaView, ShowingView } from "../src/view";
 
 const cinema = (cineville: string, ugc: string) =>
   ({ id: "c", passes: { cineville: { status: cineville }, ugc_unlimited: { status: ugc } } }) as unknown as CinemaView;
-const films = { f: { release: "rare" } } as unknown as View["films"];
 const showing = (s: Partial<ShowingView> = {}) =>
-  ({ filmIds: ["f"], audio: "original", subtitles: ["fr", "nl"], passExceptions: [], ...s }) as ShowingView;
+  ({ filmIds: ["f"], release: "rare", audio: "original", subtitles: ["fr", "nl"], passExceptions: [], ...s }) as ShowingView;
 const shows = (f: Partial<Filters>, s = showing(), c = cinema("accepted", "not_accepted")) =>
-  showsScreening(s, c, films, { ...noFilters, ...f });
+  showsScreening(s, c, { ...noFilters, ...f });
 
 describe("filters", () => {
   it("hides excluded cinemas", () => expect(shows({ hidden: ["c"] })).toBe(false));
