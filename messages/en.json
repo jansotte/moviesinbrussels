@@ -1,6 +1,6 @@
 {
   "title": "Movies in Brussels",
-  "description": "The screenings of 11 Brussels cinemas in one timetable.",
+  "description": "The screenings of 12 Brussels cinemas in one timetable.",
   "language": "Language",
   "search": "Search for a film",
   "day": "Day",
@@ -74,6 +74,8 @@
     "moveUp": "Move {cinema} up"
   },
   "map": {
+    "north": "way up north,",
+    "heysel": "at Heysel",
     "canal": "canal",
     "east": "further east"
   },

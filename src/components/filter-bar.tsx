@@ -14,7 +14,7 @@ interface Props {
   onChange: (filters: Filters) => void;
 }
 
-/** "All genres at 11 cinemas in any version": each part opens its choices. Three short words on a phone. */
+/** "All genres at 12 cinemas in any version": each part opens its choices. Three short words on a phone. */
 export function FilterBar({ cinemas, filters, onChange }: Props) {
   const t = useTranslations();
   const locale = useLocale();

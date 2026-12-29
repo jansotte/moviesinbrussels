@@ -31,6 +31,7 @@ describe("wide or rare", () => {
   it("does not call a mainstream film rare because only UGC shows it", () => {
     expect(release([s("a", "ugc-toison-dor")])).toBe("wide");
     expect(release([s("a", "ugc-toison-dor", "UGC Family Selection")])).toBe("wide");
+    expect(release([s("a", "kinepolis"), s("a", "ugc-toison-dor")])).toBe("wide");
     expect(release([s("a", "ugc-toison-dor"), s("a", "palace")])).toBe("rare");
   });
   it.each(["UGC Kult Selection", "Avant-première"])("trusts UGC's label: %s", (label) => {

@@ -1,6 +1,6 @@
 # Movies in Brussels
 
-The screenings of 11 Brussels cinemas in one timetable, in French, Dutch and English.
+The screenings of 12 Brussels cinemas in one timetable, in French, Dutch and English.
 
 ## Start
 
@@ -32,7 +32,7 @@ Pages never contact the cinemas: run `pnpm collect` again for fresh screenings. 
 | Flagey | its Ticketmatic shop; gives no version, so shown as original |
 | CINEMATEK, Galeries, Nova, RITCS, Le Stockel | their websites |
 | Vendôme | its website, over HTTP because its certificate has expired |
-| Aventure | **Cinebel, an aggregator**, because Aventure's robots.txt excludes its programme. Cinebel allows personal use only: replace it before any public release. |
+| Aventure, Kinepolis | **Cinebel, an aggregator**, because their own sites refuse automated visits. Cinebel allows personal use only: replace it before any public release. |
 
 Every request goes through `src/http.ts`: known addresses only, robots.txt respected, one request at a
 time per site, two seconds apart. A source that fails does not affect the others: its last known
@@ -40,7 +40,7 @@ screenings stay, marked as not updated.
 
 ## Rules
 
-- **Rare**: shown in one or two of the 11 cinemas over the 7 days. **Wide**: three or more
+- **Rare**: shown in one or two of the 12 cinemas over the 7 days. **Wide**: three or more
   (`WIDE_RELEASE_THRESHOLD`). A film showing only at UGC is wide, except the screenings UGC labels as
   special (Kult, previews and so on; "Family Selection" does not count).
 - **Posters at the top**: up to six rare films still to come. Special screenings and films at least two

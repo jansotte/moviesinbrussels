@@ -1,6 +1,6 @@
 {
   "title": "Movies in Brussels",
-  "description": "De voorstellingen van 11 Brusselse cinema's in één uurrooster.",
+  "description": "De voorstellingen van 12 Brusselse cinema's in één uurrooster.",
   "language": "Taal",
   "search": "Zoek een film",
   "day": "Dag",
@@ -74,6 +74,8 @@
     "moveUp": "{cinema} omhoog"
   },
   "map": {
+    "north": "helemaal boven,",
+    "heysel": "op de Heizel",
     "canal": "kanaal",
     "east": "verder oostwaarts"
   },

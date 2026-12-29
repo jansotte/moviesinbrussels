@@ -18,12 +18,7 @@
   --panel: light-dark(#ebe6dc, #252321);
   --ink: light-dark(#141210, #f7f4ee);
   --mute: light-dark(#5c5853, #b3ada8);
-  --tint: 26%;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --tint: 38%;
-  }
+  --line: light-dark(#ddd7cb, #34312e);
 }
 
 /* The printed programme is a landscape A4, see programme.tsx. */

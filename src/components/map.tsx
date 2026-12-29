@@ -2,15 +2,16 @@ import { useTranslations } from "next-intl";
 import { nextOnMap, showsCinema, type Filters } from "@/filters";
 import type { CinemaView } from "@/view";
 
-/** 20 x 20, fuller than the list's star, for the number; eleven of them fit on the map without touching. */
+/** 20 x 20, fuller than the list's star, for the number; all of them fit on the map without touching. */
 const STAR = "M10 1l3.2 4.6 5.4 1.6-3.4 4.5.1 5.6-5.3-1.8-5.3 1.8.1-5.6-3.4-4.5 5.4-1.6z";
 
-/** On a simplified map, the inner ring road from gate to gate; the cinemas of the centre are spread out. Le Stockel is further east. */
+/** On a simplified map, the inner ring road from gate to gate; the cinemas of the centre are spread out. Le Stockel is further east and Kinepolis further north. */
 export const PLACES: Record<string, [number, number]> = {
   aventure: [185, 128],
   cinematek: [252, 204],
   flagey: [338, 384],
   galeries: [207, 176],
+  kinepolis: [29, 82],
   nova: [238, 128],
   palace: [151, 168],
   ritcs: [136, 108],
@@ -36,8 +37,10 @@ export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; poin
           className="fill-[light-dark(#fff,#3a3633)]"
         />
         <path d="M-8 186L30 150 68 121 95 77 143 22 164-14" stroke="#8fc7ff" strokeWidth="13" />
-        <path d="M318 278h34M343 270l10 8-10 8" stroke="var(--ink)" strokeWidth="2.5" />
+        <path d="M318 278h34M343 270l10 8-10 8M60 98V66M52 75l8-10 8 10" stroke="var(--ink)" strokeWidth="2.5" />
         <g fill="currentColor">
+          <text x="12" y="36">{t("north")}</text>
+          <text x="12" y="53">{t("heysel")}</text>
           <text x="12" y="216">{t("canal")}</text>
           <text x="362" y="317" textAnchor="end">{t("east")}</text>
         </g>

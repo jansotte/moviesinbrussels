@@ -27,7 +27,7 @@ jobs:
           key: pages-${{ github.run_id }}
           restore-keys: pages-
       # Not nova, whose site refuses GitHub: see "pnpm collect:nova" in the README.
-      - run: pnpm collect ugc-toison-dor ugc-de-brouckere flagey vendome cinematek galeries aventure palace ritcs stockel
+      - run: pnpm collect ugc-toison-dor ugc-de-brouckere flagey vendome cinematek galeries aventure kinepolis palace ritcs stockel
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}

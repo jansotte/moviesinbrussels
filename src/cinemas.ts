@@ -111,6 +111,13 @@ export const cinemas: Cinema[] = [
     passes: { cineville: pass("accepted", CINEVILLE_LIST), ugc_unlimited: notListed.ugc_unlimited },
   },
   {
+    id: "kinepolis",
+    name: "Kinepolis",
+    website: "https://kinepolis.be/",
+    weekly: true,
+    passes: notListed,
+  },
+  {
     id: "palace",
     name: "Palace",
     website: "https://www.cinema-palace.be/",
@@ -140,4 +147,5 @@ export const cinemas: Cinema[] = [
 ];
 
 export const cinemaById = new Map(cinemas.map((c) => [c.id, c]));
-export const isUgc = (cinemaId: string) => cinemaId.startsWith("ugc-");
+/** Multiplexes: a film shown nowhere else is usually a mainstream title. */
+export const isMultiplex = (cinemaId: string) => cinemaId === "kinepolis" || cinemaId.startsWith("ugc-");

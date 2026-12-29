@@ -1,6 +1,6 @@
 {
   "title": "Movies in Brussels",
-  "description": "Les séances de 11 cinémas bruxellois dans un seul horaire.",
+  "description": "Les séances de 12 cinémas bruxellois dans un seul horaire.",
   "language": "Langue",
   "search": "Rechercher un film",
   "day": "Jour",
@@ -74,6 +74,8 @@
     "moveUp": "Monter {cinema}"
   },
   "map": {
+    "north": "tout là-haut,",
+    "heysel": "au Heysel",
     "canal": "canal",
     "east": "plus loin, à l’est"
   },

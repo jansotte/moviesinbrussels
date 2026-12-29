@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseCinebel } from "../src/connectors/aventure";
+import { parseCinebel } from "../src/connectors/cinebel";
 import { parseCinematek } from "../src/connectors/cinematek";
 import { parseFlagey } from "../src/connectors/flagey";
 import { parseGaleries, parseGaleriesFilm } from "../src/connectors/galeries";
@@ -244,7 +244,7 @@ describe("Le Stockel", () => {
 
 describe("Aventure, through Cinebel", () => {
   it("reads the film and its times", () => {
-    const all = parseCinebel(fixture("cinebel-aventure.html"), week);
+    const all = parseCinebel(fixture("cinebel-aventure.html"), week, "https://cinema-aventure.be/");
     expect(all.find((s) => s.films[0].title.startsWith("Billie"))).toMatchObject({
       films: [{ altTitles: ["Hexed"], directors: ["Josie Trinidad"], year: 2026, runtime: 93 }],
       startsAt: "2026-12-28T12:40:00Z",
@@ -252,9 +252,13 @@ describe("Aventure, through Cinebel", () => {
     });
     expect(all.find((s) => s.films[0].title.startsWith("Changer"))).toMatchObject({ audio: "original", subtitles: ["nl"] });
   });
+  it("knows that 0h is no running time", () => {
+    const all = parseCinebel(fixture("cinebel-aventure.html").replaceAll("1h33", "0h"), week, "");
+    expect(all.find((s) => s.films[0].title.startsWith("Billie"))?.films[0].runtime).toBeNull();
+  });
 });
 
 it("fails on unknown markup everywhere", () => {
   for (const parse of [parseGaleries, parseFlagey, parseVendome, parseNova, parseRitcs, parseStockel, parseCinebel])
-    expect(() => parse("<p>Oops</p>", week)).toThrow(MarkupError);
+    expect(() => parse("<p>Oops</p>", week, "")).toThrow(MarkupError);
 });

@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { clock, lanes, missed } from "@/filters";
+import { clock, isOnlyOne, lanes, missed } from "@/filters";
 import type { CinemaView, ShowingView, View } from "@/view";
 import { FinCard } from "./fin";
 import { Mark } from "./mark";
@@ -90,10 +90,10 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
                   const rare = s.release === "rare";
                   const length = share(s.blockEnd - s.start);
                   const look = past
-                    ? "border-[color-mix(in_srgb,var(--ink)_35%,var(--panel))] bg-[color-mix(in_srgb,var(--ink)_9%,var(--panel))]"
-                    : rare
-                      ? "border-(--film) bg-(--film) text-(--on-film)"
-                      : "border-(--film) bg-[color-mix(in_srgb,var(--film)_var(--tint),var(--bg))]";
+                    ? "text-mute shadow-[inset_0_0_0_1.5px_var(--line)]"
+                    : rare && isOnlyOne(s, view)
+                      ? "bg-accent text-dark"
+                      : `bg-panel ${rare ? "shadow-[inset_0_-5px_var(--accent)]" : ""}`;
                   return (
                     <button
                       key={s.id}
@@ -101,25 +101,14 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
                       onMouseEnter={() => setPointed(film.id)}
                       onMouseLeave={() => setPointed(null)}
                       onClick={() => onSelect(film.id)}
-                      className={`absolute flex h-16 flex-col items-stretch overflow-hidden border-t-8 px-[7px] pt-[3px] text-left transition-opacity focus-visible:z-10 ${pointed && !s.filmIds.includes(pointed) ? "opacity-25" : ""} ${look}`}
-                      style={{ ...filmColours(film), left: x(s.start), width: `calc(${length * 100}% - 4px)`, top: lane[i] * LANE + 8 }}
+                      className={`absolute flex h-16 flex-col items-stretch overflow-hidden px-2 py-[5px] text-left transition-opacity focus-visible:z-10 ${pointed && !s.filmIds.includes(pointed) ? "opacity-25" : ""} ${look}`}
+                      style={{ left: x(s.start), width: `calc(${length * 100}% - 4px)`, top: lane[i] * LANE + 8 }}
                     >
-                      <span className="flex justify-between text-[13px] leading-4">
+                      <span className="flex justify-between text-[13px] leading-[17px]">
                         <strong>{clock(s.start)}</strong>
-                        {s.endKnown && length * NARROWEST > 88 && <span className="font-medium">{clock(s.end)}</span>}
+                        {s.endKnown && length * NARROWEST > 88 && <span>{clock(s.end)}</span>}
                       </span>
-                      <span className={`block pt-px ${past ? "opacity-70" : ""}`}>
-                        <Title
-                          film={film}
-                          text={title}
-                          width={length * NARROWEST - 18}
-                          height={31}
-                          area={2500}
-                          max={23}
-                          min={16}
-                          on={rare && !past ? "film" : "page"}
-                        />
-                      </span>
+                      <span className="line-clamp-2 font-display text-[17px] leading-[1.12] font-extrabold hyphens-auto font-stretch-[76%]">{title}</span>
                       <span className="sr-only">{[describe(s), rare && t("rare")].filter(Boolean).join(", ")}</span>
                     </button>
                   );

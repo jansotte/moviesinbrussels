@@ -59,8 +59,6 @@ interface Props {
   /** Artwork: maximum height and area, in pixels. */
   height: number;
   area: number;
-  /** Width in pixels, when it can be too small for the artwork. */
-  width?: number;
   max: number;
   min: number;
   /** Written on the film's colour, on the page's background, or on the first in light mode and the second in dark mode. */
@@ -68,9 +66,9 @@ interface Props {
 }
 
 /** The film's own title artwork in one ink, or stretched letters when there is none. */
-export function Title({ film, text = film.title, height, area, width = Infinity, max, min, on }: Props) {
+export function Title({ film, text = film.title, height, area, max, min, on }: Props) {
   const { lettering } = film;
-  if (!lettering || text !== film.title || (height < 40 && lettering.ratio < 1.6) || width / lettering.ratio < 9) {
+  if (!lettering || text !== film.title || (height < 40 && lettering.ratio < 1.6)) {
     return <Stretched text={text} max={max} min={min} />;
   }
   const ink = `${on === "page" || film.ink === "dark" ? "ink-dark" : "ink-light"} ${on === "film" ? "" : "dark:ink-light"}`;

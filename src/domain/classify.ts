@@ -1,4 +1,4 @@
-import { isUgc } from "../cinemas";
+import { isMultiplex } from "../cinemas";
 
 export type Release = "wide" | "rare";
 
@@ -12,8 +12,8 @@ export interface FilmScreening {
 const ORDINARY_LABEL = /family/i;
 
 /**
- * Rare: the film shows in fewer cinemas than the threshold. At UGC alone it is usually a
- * mainstream title, so only the screenings UGC labels as special are rare.
+ * Rare: the film shows in fewer cinemas than the threshold. At UGC and Kinepolis alone it is
+ * usually a mainstream title, so only the screenings UGC labels as special are rare.
  * Counts distinct cinemas over everything passed in; callers must not filter first.
  */
 export function classify(screenings: FilmScreening[], threshold: number): (s: FilmScreening) => Release {
@@ -26,6 +26,6 @@ export function classify(screenings: FilmScreening[], threshold: number): (s: Fi
     const shownIn = [...cinemas.get(filmId)!];
     if (shownIn.length >= threshold) return "wide";
     const special = label !== null && !ORDINARY_LABEL.test(label);
-    return shownIn.every(isUgc) && !special ? "wide" : "rare";
+    return shownIn.every(isMultiplex) && !special ? "wide" : "rare";
   };
 }

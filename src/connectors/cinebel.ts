@@ -4,13 +4,9 @@ import { dayFrom, minutes, people, text } from "./html";
 import { MarkupError, type Connector, type SourceScreeningInput } from "./types";
 import { parseVersion } from "./version";
 
-/**
- * Aventure's robots.txt excludes its own programme pages, so this reads Cinebel, an
- * aggregator whose terms allow personal use only. Replace it before any public release.
- */
-const PAGE = "https://cinebel.dhnet.be/cinema/693/Aventure%20Cin%C3%A9%20Confort";
+const SITE = "https://cinebel.dhnet.be";
 
-export function parseCinebel(html: string, days: Day[]): SourceScreeningInput[] {
+export function parseCinebel(html: string, days: Day[], bookingUrl: string): SourceScreeningInput[] {
   const $ = cheerio.load(html);
   const films = $('.subSection[id^="movie"]');
   if (films.length === 0) throw new MarkupError("Cinebel: no film found");
@@ -28,7 +24,7 @@ export function parseCinebel(html: string, days: Day[]): SourceScreeningInput[] 
         altTitles: original ? [original] : [],
         directors: people((credits?.[1] ?? "").replace("…", "")),
         year: Number(/- (\d{4})\b/.exec(infos)?.[1]) || null,
-        runtime: minutes(/\d+h\d*/.exec(infos)?.[0] ?? ""),
+        runtime: minutes(/\d+h\d*/.exec(infos)?.[0] ?? "") || null, // "0h" when unknown.
       };
       return $film
         .find(".schedulesItem tbody tr")
@@ -51,7 +47,7 @@ export function parseCinebel(html: string, days: Day[]): SourceScreeningInput[] 
                   startsAt: toUtc(day, Number(time[1]), Number(time[2])),
                   ...parseVersion(raw),
                   versionRaw: raw || null,
-                  bookingUrl: "https://cinema-aventure.be/",
+                  bookingUrl,
                 },
               ];
             })
@@ -62,8 +58,12 @@ export function parseCinebel(html: string, days: Day[]): SourceScreeningInput[] 
     .get();
 }
 
-export const aventure: Connector = {
-  cinemaId: "aventure",
-  origins: ["https://cinebel.dhnet.be"],
-  collect: async (days, http) => parseCinebel(await http.get(PAGE), days),
-};
+/**
+ * Aventure's and Kinepolis's own sites refuse automated visits, so this reads Cinebel, an
+ * aggregator whose terms allow personal use only. Replace it before any public release.
+ */
+export const cinebel = (cinemaId: string, page: string, bookingUrl: string): Connector => ({
+  cinemaId,
+  origins: [SITE],
+  collect: async (days, http) => parseCinebel(await http.get(`${SITE}/cinema/${page}`), days, bookingUrl),
+});
