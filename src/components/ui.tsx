@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { PassId, PassStatus } from "@/cinemas";
-import { dayColour, PASSES } from "@/filters";
+import { PASSES } from "@/filters";
 import type { CinemaView, FilmView, ShowingView, View } from "@/view";
 
 export const PASS_NAME = { cineville: "Cineville", ugc_unlimited: "UGC Unlimited" };
@@ -13,23 +13,6 @@ export function useDate() {
   const locale = REGION[useLocale()];
   return (date: string, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(locale, { timeZone: "Europe/Brussels", ...options }).format(new Date(date));
-}
-
-const TICKET = "M0 4h32v8a4 4 0 0 0 0 8v8H0v-8a4 4 0 0 0 0-8z";
-const STUB = "M21 4h11v8a4 4 0 0 0 0 8v8H21z";
-
-/** A ticket in the day's colour, its stub in the next day's; or dark with a white stub, to place on the day's colour. */
-export const Ticket = ({ day, plain, className }: { day: string; plain?: boolean; className: string }) => (
-  <svg aria-hidden viewBox="0 4 32 24" className={className}>
-    <path d={TICKET} fill={plain ? "currentColor" : dayColour(day)} />
-    <path d={STUB} fill={plain ? "#fff" : dayColour(day, 1)} />
-  </svg>
-);
-
-/** The same ticket as the browser tab's icon. */
-export function TabIcon({ day }: { day: string }) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="${TICKET}" fill="${dayColour(day)}"/><path d="${STUB}" fill="${dayColour(day, 1)}"/></svg>`;
-  return <link rel="icon" type="image/svg+xml" href={`data:image/svg+xml,${encodeURIComponent(svg)}`} />;
 }
 
 /** The film's colour and the ink to write on it, as CSS variables. */

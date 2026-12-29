@@ -4,7 +4,8 @@ import { clock, dayColour, missed, printed } from "@/filters";
 import type { View } from "@/view";
 import { Wordmark } from "./footer";
 import { Mark } from "./mark";
-import { filmColours, Ticket, titleOf, useDate } from "./ui";
+import { Ticket } from "./ticket";
+import { filmColours, titleOf, useDate } from "./ui";
 
 /**
  * The week's rare screenings on a landscape A4, with four films on the back, to fold in four.

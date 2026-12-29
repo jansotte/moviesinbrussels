@@ -14,7 +14,8 @@ import { Highlights } from "./highlights";
 import { PrintedProgramme } from "./programme";
 import { List, Timetable } from "./timetable";
 import { Search } from "./search";
-import { TabIcon, Ticket, useDate } from "./ui";
+import { tabIcon, Ticket } from "./ticket";
+import { useDate } from "./ui";
 
 const STORAGE_KEY = "filters";
 
@@ -55,6 +56,9 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
   const updatedAt = view.cinemas.map((c) => c.updatedAt ?? "").toSorted().at(-1);
   const updated = updatedAt && t("updated", { when: date(updatedAt, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) });
   const day = view.days.includes(chosenDay) ? chosenDay : view.days[0];
+  useEffect(() => {
+    document.querySelector<HTMLLinkElement>("link[rel=icon]")!.href = tabIcon(day);
+  }, [day]);
   const cinemas = inOrder(view.cinemas, filters.favourites).filter((c) => showsCinema(c, filters));
   const cinemaOf = new Map(view.cinemas.map((c) => [c.id, c]));
   const shows = (s: ShowingView) => showsScreening(s, cinemaOf.get(s.cinemaId)!, view.films, filters);
@@ -88,7 +92,6 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
     <>
       {printing && <PrintedProgramme view={view} now={now} />}
       <div className={`flex min-h-dvh flex-col ${printing ? "print:hidden" : ""}`} style={{ "--accent": dayColour(day) } as CSSProperties}>
-        <TabIcon day={day} />
         {/* Title artwork in one ink; the last line sharpens soft shadows. */}
         <svg aria-hidden width="0" height="0" className="absolute">
           <filter id="ink" colorInterpolationFilters="sRGB">
