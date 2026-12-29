@@ -6,6 +6,6 @@ import { openDb } from "./db/client";
 const wanted = process.argv.slice(2);
 const chosen = connectors.filter((c) => wanted.length === 0 || wanted.includes(c.cinemaId));
 
-const results = await collect(await openDb(), { connectors: chosen, log: console.log });
+const results = await collect(await openDb(), { connectors: chosen, retryAfter: [60_000, 180_000], log: console.log });
 // Non-zero only if everything failed: one broken source is reported, not fatal.
 process.exit(results.some((r) => r.ok) ? 0 : 1);

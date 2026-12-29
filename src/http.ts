@@ -68,6 +68,7 @@ export class PoliteHttp {
         throw new Error(`robots.txt unavailable (HTTP ${res.status}) for ${origin}`);
       });
       this.robots.set(origin, robots);
+      robots.catch(() => this.robots.delete(origin)); // Asked again at the next try.
     }
     return robots;
   }

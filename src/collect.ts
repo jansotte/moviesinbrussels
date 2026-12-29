@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { and, eq, gte, lt } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import overrides from "../config/film-overrides.json";
@@ -20,12 +21,22 @@ export interface CollectOptions {
   connectors?: Connector[];
   directory?: FilmDirectory | null;
   now?: Date;
+  /** How long to wait before each new try at a cinema that failed, in ms. */
+  retryAfter?: number[];
   log?: (message: string) => void;
 }
 
 /** Validation rejects the whole batch: half a programme would look like a full one. */
-const fetchCinema = async (connector: Connector, days: Day[], http: Network) =>
-  screeningSchema.array().parse(await connector.collect(days, http.for(connector.origins)));
+async function fetchCinema(connector: Connector, days: Day[], http: Network, [wait, ...later]: number[], log: (message: string) => void): Promise<SourceScreening[]> {
+  try {
+    return screeningSchema.array().parse(await connector.collect(days, http.for(connector.origins)));
+  } catch (error) {
+    if (wait === undefined) throw error;
+    log(`${connector.cinemaId}: ${String(error).slice(0, 200)} - trying again in ${wait / 1000} s`);
+    await sleep(wait);
+    return fetchCinema(connector, days, http, later, log);
+  }
+}
 
 /** Only what the source writes in its label or title; never deduced from the number of cinemas. */
 export const statedTags = (stated: string) =>
@@ -136,11 +147,11 @@ export async function rematch(db: Db, directory: FilmDirectory | null, now = new
 }
 
 export async function collect(db: Db, options: CollectOptions = {}) {
-  const { http = new PoliteHttp(), connectors = allConnectors, now = new Date(), log = () => {} } = options;
+  const { http = new PoliteHttp(), connectors = allConnectors, now = new Date(), retryAfter = [], log = () => {} } = options;
   const directory = options.directory !== undefined ? options.directory : config.tmdbToken ? tmdb(db, config.tmdbToken) : null;
   const days = dayRange(today(now), config.windowDays);
   // Different hosts in parallel (the HTTP client queues requests per host), database writes one by one.
-  const fetched = await Promise.allSettled(connectors.map((c) => fetchCinema(c, days, http)));
+  const fetched = await Promise.allSettled(connectors.map((c) => fetchCinema(c, days, http, retryAfter, log)));
   const results = [];
   for (const [i, { cinemaId }] of connectors.entries()) {
     const r = await storeCinema(db, cinemaId, fetched[i], days, now);

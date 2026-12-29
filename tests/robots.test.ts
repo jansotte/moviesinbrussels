@@ -37,3 +37,12 @@ it("gives up on a cinema asking for an endless delay", async () => {
   expect(fetch).toHaveBeenCalledTimes(1);
   vi.unstubAllGlobals();
 });
+
+it("asks for robots.txt again after a network failure", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new TypeError("fetch failed"));
+  fetch.mockImplementation(async (url) => new Response(String(url).endsWith("robots.txt") ? "" : "page"));
+  const http = new PoliteHttp().for(["https://a.test"]);
+  await expect(http.get("https://a.test/x")).rejects.toThrow("fetch failed");
+  expect(await http.get("https://a.test/x")).toBe("page");
+  vi.restoreAllMocks();
+});

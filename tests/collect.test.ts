@@ -71,6 +71,21 @@ it("keeps what is known of a film when TMDB fails", async () => {
   expect((await db.select().from(sourceFilm)).map((f) => f.filmId)).toEqual(["tmdb:1", "tmdb:1"]);
 });
 
+it("tries a failing cinema again, as often as asked", async () => {
+  const run = async (failures: number) => {
+    let tries = 0;
+    const flaky = source("palace", async () => {
+      if (++tries <= failures) throw new Error("down");
+      return [show("1", "2026-12-28T20:00:00Z")];
+    });
+    const [{ ok }] = await collect(await openDb(":memory:"), { http, connectors: [flaky], directory: null, retryAfter: [0, 0], now: new Date("2026-12-28T10:00:00Z") });
+    return [ok, tries];
+  };
+  expect(await run(0)).toEqual([true, 1]);
+  expect(await run(2)).toEqual([true, 3]);
+  expect(await run(9)).toEqual([false, 3]);
+});
+
 it("updates films without TMDB", async () => {
   const db = await openDb(":memory:");
   for (const runtime of [undefined, 115]) {

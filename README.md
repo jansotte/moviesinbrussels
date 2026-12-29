@@ -35,8 +35,8 @@ Pages never contact the cinemas: run `pnpm collect` again for fresh screenings. 
 | Aventure, Kinepolis | **Cinebel, an aggregator**, because their own sites refuse automated visits. Cinebel allows personal use only: replace it before any public release. |
 
 Every request goes through `src/http.ts`: known addresses only, robots.txt respected, one request at a
-time per site, two seconds apart. A source that fails does not affect the others: its last known
-screenings stay, marked as not updated.
+time per site, two seconds apart. A source that fails is tried again after one minute, then after three more. It does
+not affect the others: its last known screenings stay, marked as not updated.
 
 ## Rules
 
