@@ -34,6 +34,8 @@ export function FilmDialog({ view, filmId, now, shows, onClear, onSelect, onClos
   const film = view.films[filmId];
   const coming = view.showings.filter((s) => s.filmIds.includes(filmId) && (s.day !== view.days[0] || !missed(s, now)));
   const showings = coming.filter(shows);
+  const ugc = showings.find((s) => s.ugcFilmUrl)?.ugcFilmUrl;
+  const links = [...(film.more?.links ?? []), ...(ugc ? [{ name: "UGC", url: ugc }] : [])];
   return (
     <dialog
       ref={ref}
@@ -69,10 +71,16 @@ export function FilmDialog({ view, filmId, now, shows, onClear, onSelect, onClos
               </div>
             </div>
           </div>
-          {film.more && (
+          {links.length > 0 && (
             <div className="flex flex-wrap gap-x-5">
-              {film.more.links.map(({ name, url }) => (
-                <a key={name} href={url} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center lg:h-8 gap-1.5 font-semibold underline underline-offset-3">
+              {links.map(({ name, url }) => (
+                <a
+                  key={name}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`inline-flex h-11 items-center gap-1.5 font-semibold underline underline-offset-3 lg:h-8 ${name === "UGC" ? "lg:hidden" : ""}`}
+                >
                   {name}
                   <svg aria-hidden width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6">
                     <path d="M4.5 2H2v8h8V7.5M7 1.5h3.5V5M10.5 1.5l-5 5" />

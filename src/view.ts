@@ -66,6 +66,8 @@ export function toView({ days, showings, cinemas }: Programme, locale: Locale) {
       tags: s.tags,
       passExceptions: s.passExceptions,
       bookingUrl: s.bookingUrl,
+      // On phones, the UGC app opens on this address, but not on a booking one.
+      ugcFilmUrl: s.cinemaId.startsWith("ugc-") ? `https://www.ugc.be/film.html?id=${s.filmKeys[0]}` : undefined,
       release: s.release,
     })),
     cinemas: byName.map(({ cinema, ...state }) => ({ ...cinema, ...state })),

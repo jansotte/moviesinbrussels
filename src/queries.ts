@@ -21,6 +21,8 @@ export interface Showing {
   end: number;
   endKnown: boolean;
   films: Film[];
+  /** The cinema's own names for these films. */
+  filmKeys: string[];
   room: string | null;
   audio: Audio;
   audioLanguages: string[];
