@@ -1,14 +1,12 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import type { PassId } from "@/cinemas";
-import { AUDIO, GENRES, NO_GENRE, noFilters, PASSES, showsCinema, SUBTITLES, type Filters } from "@/filters";
+import { AUDIO, flip, flipCinema, GENRES, NO_GENRE, noFilters, PASSES, showsCinema, startFrom, SUBTITLES, type Filters } from "@/filters";
 import type { CinemaView } from "@/view";
 import { CinemaMap } from "./map";
 import { Mark } from "./mark";
 import { Stretched } from "./title";
 import { Dropdown, PASS_NAME, PassImage, PassLogo, STAR, useDate } from "./ui";
-
-const flip = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
 interface Props {
   cinemas: CinemaView[];
@@ -55,11 +53,11 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
       <span className="max-lg:hidden">{t("cinemas.in")}</span>
       <Filter short={shown < cinemas.length ? cinemaCount : t("cinemas.short")} long={cinemaCount} width="lg:w-[980px]">
         <div className="flex items-center gap-5 lg:gap-6">
-          <All onClick={() => set({ hidden: [], passes: [] })} />
+          <All onClick={() => set({ cinemas: [], startedFrom: [] })} />
           {PASSES.map((id) => {
-            const on = filters.passes.includes(id);
+            const on = filters.startedFrom.includes(id);
             return (
-              <button key={id} aria-pressed={on} onClick={() => set({ passes: flip(filters.passes, id) })} className="flex h-11 items-center">
+              <button key={id} aria-pressed={on} onClick={() => set(startFrom(flip(filters.startedFrom, id), cinemas))} className="flex h-11 items-center">
                 <PassImage
                   pass={id}
                   label={t("cinemas.accepts", { pass: PASS_NAME[id] })}
@@ -203,10 +201,8 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
         </span>
         <Mark cinemaId={cinema.id} className="mr-2 size-5.5" />
         <button
-          aria-pressed={on}
-          // Excluded by the pass, not by this button.
-          disabled={!on && !filters.hidden.includes(cinema.id)}
-          onClick={() => onChange({ hidden: flip(filters.hidden, cinema.id) })}
+          aria-pressed={filters.cinemas.includes(cinema.id)}
+          onClick={() => onChange(flipCinema(filters, cinema.id))}
           className={`min-h-11 min-w-0 flex-1 lg:min-h-10 text-left ${on ? "" : "line-through decoration-2"}`}
         >
           <Stretched text={cinema.name} max={22} min={17} />

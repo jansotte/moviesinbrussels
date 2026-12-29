@@ -12,26 +12,39 @@ export const SUBTITLES = ["fr", "nl", "en"] as const;
 export interface Filters {
   /** TMDB numbers, or NO_GENRE; empty means all. */
   genres: number[];
-  /** Excluded rather than included, so that a cinema added later shows up. */
-  hidden: string[];
+  /** Empty means all. */
+  cinemas: string[];
   /** Shown first, in this order. */
   favourites: string[];
-  /** Cinemas accepting any of these passes; empty means no condition. */
-  passes: PassId[];
+  /** The passes that filled the list of cinemas, which can be changed afterwards. */
+  startedFrom: PassId[];
   audio: string[];
   subtitles: string[];
 }
 
-export const noFilters: Filters = { genres: [], hidden: [], favourites: [], passes: [], audio: [], subtitles: [] };
+export const noFilters: Filters = { genres: [], cinemas: [], favourites: [], startedFrom: [], audio: [], subtitles: [] };
 
 export const accepts = (c: CinemaView, pass: PassId) => c.passes[pass].status === "accepted";
 
-/** A click on the map: shown, then excluded, then favourite, then shown again. */
-export function nextOnMap({ hidden, favourites }: Filters, id: string): Pick<Filters, "hidden" | "favourites"> {
-  const without = (list: string[]) => list.filter((x) => x !== id);
-  if (hidden.includes(id)) return { hidden: without(hidden), favourites: favourites.includes(id) ? favourites : [...favourites, id] };
-  if (favourites.includes(id)) return { hidden, favourites: without(favourites) };
-  return { hidden: [...hidden, id], favourites };
+export const flip = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+
+/** Every cinema accepting any of these passes, to start from. */
+export const startFrom = (passes: PassId[], cinemas: CinemaView[]): Partial<Filters> => ({
+  startedFrom: passes,
+  cinemas: cinemas.filter((c) => passes.some((p) => accepts(c, p))).map((c) => c.id),
+});
+
+/** The first cinema chosen removes the others; without the last one, all are back. */
+export function flipCinema({ cinemas, startedFrom }: Filters, id: string): Partial<Filters> {
+  const chosen = flip(cinemas, id);
+  return { cinemas: chosen, startedFrom: chosen.length ? startedFrom : [] };
+}
+
+/** A click on the map: chosen, then also favourite, then neither. */
+export function nextOnMap(f: Filters, id: string): Partial<Filters> {
+  if (!f.cinemas.includes(id)) return flipCinema(f, id);
+  const favourites = flip(f.favourites, id);
+  return f.favourites.includes(id) ? { ...flipCinema(f, id), favourites } : { favourites };
 }
 
 /** Favourites first, the others in their usual order. */
@@ -40,8 +53,7 @@ export function inOrder<T extends { id: string }>(cinemas: T[], favourites: stri
   return cinemas.toSorted((a, b) => rank(a) - rank(b));
 }
 
-export const showsCinema = (c: CinemaView, f: Filters) =>
-  !f.hidden.includes(c.id) && (f.passes.length === 0 || f.passes.some((p) => accepts(c, p)));
+export const showsCinema = (c: CinemaView, f: Filters) => f.cinemas.length === 0 || f.cinemas.includes(c.id);
 
 const genresOf = ({ genres }: FilmView): number[] => {
   const known = genres.filter((g) => GENRES.includes(g as 28));
@@ -50,7 +62,9 @@ const genresOf = ({ genres }: FilmView): number[] => {
 
 export function showsScreening(s: ShowingView, cinema: CinemaView, films: View["films"], f: Filters): boolean {
   if (!showsCinema(cinema, f)) return false;
-  if (f.passes.length && !f.passes.some((p) => accepts(cinema, p) && !s.passExceptions.includes(p))) return false;
+  // A screening refusing the pass; a cinema without it was added by hand.
+  const passes = f.startedFrom.filter((p) => accepts(cinema, p));
+  if (passes.length && passes.every((p) => s.passExceptions.includes(p))) return false;
   if (f.genres.length && !s.filmIds.some((id) => genresOf(films[id]).some((g) => f.genres.includes(g)))) return false;
   // A film without dialogue suits every language.
   if (s.audio === "silent") return true;

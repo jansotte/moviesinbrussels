@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brusselsClock, clock, highlights, inOrder, isOnlyOne, lanes, missed, nextOnMap, NO_GENRE, noFilters, printed, showsScreening, type Filters } from "../src/filters";
+import { brusselsClock, clock, flipCinema, highlights, inOrder, isOnlyOne, lanes, missed, nextOnMap, NO_GENRE, noFilters, printed, showsScreening, startFrom, type Filters } from "../src/filters";
 import type { CinemaView, ShowingView, View } from "../src/view";
 
 const cinema = (cineville: string, ugc: string) =>
@@ -11,18 +11,29 @@ const shows = (f: Partial<Filters>, s = showing(), c = cinema("accepted", "not_a
   showsScreening(s, c, films, { ...noFilters, ...f });
 
 describe("filters", () => {
-  it("goes from shown to excluded to favourite and back on the map", () => {
-    const steps = [noFilters];
-    for (let i = 0; i < 3; i++) steps.push({ ...noFilters, ...nextOnMap(steps[i], "c") });
-    expect(steps.map((f) => [f.hidden, f.favourites])).toEqual([[[], []], [["c"], []], [[], ["c"]], [[], []]]);
+  it("goes from chosen to favourite to neither on the map", () => {
+    const steps: Filters[] = [noFilters];
+    for (let i = 0; i < 3; i++) steps.push({ ...steps[i], ...nextOnMap(steps[i], "c") });
+    expect(steps.map((f) => [f.cinemas, f.favourites])).toEqual([[[], []], [["c"], []], [["c"], ["c"]], [[], []]]);
   });
-  it("hides excluded cinemas", () => expect(shows({ hidden: ["c"] })).toBe(false));
-  it("keeps cinemas accepting any chosen pass", () => {
-    expect(shows({ passes: ["cineville", "ugc_unlimited"] })).toBe(true);
-    expect(shows({ passes: ["ugc_unlimited"] })).toBe(false);
+  it("keeps the chosen cinemas, or all of them", () => {
+    expect(shows({ cinemas: ["c"] })).toBe(true);
+    expect(shows({ cinemas: ["other"] })).toBe(false);
+    expect(shows({})).toBe(true);
   });
-  it("respects a screening that refuses the pass", () =>
-    expect(shows({ passes: ["cineville"] }, showing({ passExceptions: ["cineville"] }))).toBe(false));
+  it("starts from the cinemas accepting any chosen pass, then lets them be changed", () => {
+    const all = [{ ...cinema("accepted", "not_accepted"), id: "a" }, { ...cinema("not_accepted", "accepted"), id: "b" }];
+    expect(startFrom(["cineville", "ugc_unlimited"], all).cinemas).toEqual(["a", "b"]);
+    const start = { ...noFilters, ...startFrom(["cineville"], all) };
+    expect(flipCinema(start, "b")).toEqual({ cinemas: ["a", "b"], startedFrom: ["cineville"] });
+    expect(flipCinema(start, "a")).toEqual({ cinemas: [], startedFrom: [] });
+  });
+  it("respects a screening that refuses the pass, except where the pass is never accepted", () => {
+    const refused = showing({ passExceptions: ["cineville"] });
+    expect(shows({ startedFrom: ["cineville"] }, refused)).toBe(false);
+    expect(shows({ startedFrom: ["cineville", "ugc_unlimited"] }, refused, cinema("accepted", "accepted"))).toBe(true);
+    expect(shows({ startedFrom: ["ugc_unlimited"] }, refused)).toBe(true);
+  });
   it("keeps films of any chosen genre, or of none", () => {
     expect(shows({ genres: [18, 35] })).toBe(true);
     expect(shows({ genres: [35] })).toBe(false);

@@ -51,8 +51,6 @@ export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; onCh
             key={c.id}
             tabIndex={-1}
             title={c.name}
-            // Excluded by the pass, whatever is chosen here.
-            disabled={!showsCinema(c, { ...filters, hidden: [] })}
             onClick={() => onChange(nextOnMap(filters, c.id))}
             className={`absolute grid size-7 -translate-1/2 place-items-center text-[13px] font-extrabold ${on ? "text-dark" : ""}`}
             style={{ left: `${(x / 372) * 100}%`, top: `${((y - TOP) / HEIGHT) * 100}%` }}
