@@ -14,7 +14,9 @@ const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], varia
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
-  return { title: t("title"), description: t("description"), robots: { index: false } }; // Personal use.
+  const shown = { title: t("title"), description: t("description") };
+  // Chat apps show openGraph and opengraph-image.png beside a shared link.
+  return { ...shown, openGraph: { ...shown, type: "website" }, robots: { index: false } }; // Personal use.
 }
 export const viewport: Viewport = {
   themeColor: [
