@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { clock, lanes, missed } from "@/filters";
 import type { CinemaView, ShowingView, View } from "@/view";
 import { FinCard } from "./fin";
@@ -26,6 +27,8 @@ const NARROWEST = 1160;
 
 /** Cinemas as rows, hours as columns, blocks as long as the film, from the day's first screening to its last. */
 export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props) {
+  /** The film under the mouse: its other screenings stay, the rest fades. */
+  const [pointed, setPointed] = useState<string | null>(null);
   const t = useTranslations();
   const describe = useDescribe();
   // All the day's screenings: the hours must not move with the filters.
@@ -64,7 +67,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
               <div className="sticky left-0 z-10 grid content-start gap-1.5 bg-bg py-2.5 pr-2">
                 <h2 className="flex items-center gap-2.5 font-display text-[17px] leading-[1.1] font-[850] font-stretch-[88%]">
                   <Mark cinemaId={c.id} className="size-7" />
-                  <a href={c.website} target="_blank" rel="noreferrer" className="underline-offset-3 hover:underline">
+                  <a href={c.website} target="_blank" rel="noreferrer" className="underline-offset-3 hover:underline hover:decoration-accent hover:decoration-4">
                     {c.name}
                   </a>
                 </h2>
@@ -95,8 +98,10 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect }: Props
                     <button
                       key={s.id}
                       title={`${clock(s.start)} ${title}\n${describe(s)}`}
+                      onMouseEnter={() => setPointed(film.id)}
+                      onMouseLeave={() => setPointed(null)}
                       onClick={() => onSelect(film.id)}
-                      className={`absolute flex h-16 flex-col items-stretch overflow-hidden border-t-8 px-[7px] pt-[3px] text-left hover:brightness-95 focus-visible:z-10 ${look}`}
+                      className={`absolute flex h-16 flex-col items-stretch overflow-hidden border-t-8 px-[7px] pt-[3px] text-left transition-opacity focus-visible:z-10 ${pointed && !s.filmIds.includes(pointed) ? "opacity-25" : ""} ${look}`}
                       style={{ ...filmColours(film), left: x(s.start), width: `calc(${length * 100}% - 4px)`, top: lane[i] * LANE + 8 }}
                     >
                       <span className="flex justify-between text-[13px] leading-4">

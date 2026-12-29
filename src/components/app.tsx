@@ -133,7 +133,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
                     href={`/${l}`}
                     hrefLang={l}
                     aria-current={l === locale ? "true" : undefined}
-                    className="px-1.5 py-3 max-[359px]:px-1 underline-offset-3 hover:underline aria-[current]:font-extrabold"
+                    className="px-1.5 py-3 max-[359px]:px-1 underline-offset-3 hover:underline hover:decoration-accent hover:decoration-4 aria-[current]:font-extrabold"
                   >
                     {l.toUpperCase()}
                   </a>

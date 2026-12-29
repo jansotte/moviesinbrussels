@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { PassId } from "@/cinemas";
 import { AUDIO, flip, flipCinema, GENRES, NO_GENRE, noFilters, PASSES, showsCinema, startFrom, SUBTITLES, type Filters } from "@/filters";
 import type { CinemaView } from "@/view";
@@ -18,6 +18,8 @@ interface Props {
 export function FilterBar({ cinemas, filters, onChange }: Props) {
   const t = useTranslations();
   const locale = useLocale();
+  /** The cinema under the mouse, in the list or on the map: both show it. */
+  const [pointed, setPointed] = useState<string | null>(null);
   const set = (change: Partial<Filters>) => onChange({ ...filters, ...change });
 
   const genreName = (id: number) => t(`genres.${id}` as "genres.0");
@@ -70,14 +72,16 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
         <div className="gap-6 lg:flex lg:items-start">
           <ul className="min-w-0 flex-1 lg:grid lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-[repeat(6,auto)] lg:gap-x-7">
             {cinemas.map((c, i) => (
-              <li key={c.id} className="border-t-2 border-ink">
-                <CinemaChoice number={i + 1} cinema={c} filters={filters} onChange={set} />
+              <li key={c.id} onMouseEnter={() => setPointed(c.id)} onMouseLeave={() => setPointed(null)} className="border-t-2 border-ink">
+                <CinemaChoice number={i + 1} cinema={c} filters={filters} pointed={pointed === c.id} onChange={set} />
               </li>
             ))}
           </ul>
           <CinemaMap
             cinemas={cinemas}
             filters={filters}
+            pointed={pointed}
+            onPoint={setPointed}
             onChange={set}
             className="order-first w-[272px] max-lg:hidden"
           />
@@ -166,7 +170,7 @@ function All({ onClick }: { onClick: () => void }) {
 /** A choice written as text, on the day's colour once chosen; the others then fade. */
 function Word({ on, faded, onClick, children }: { on: boolean; faded: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button aria-pressed={on} onClick={onClick} className={`h-9 px-[7px] leading-9 ${on ? "bg-accent text-dark" : faded ? "text-mute" : ""}`}>
+    <button aria-pressed={on} onClick={onClick} className={`h-9 px-[7px] leading-9 transition-shadow hover:shadow-[inset_0_-4px_var(--accent)] ${on ? "bg-accent text-dark" : faded ? "text-mute" : ""}`}>
       {children}
     </button>
   );
@@ -185,8 +189,8 @@ function VersionRow({ label, children }: { label: string; children: ReactNode })
  * The name, struck out when excluded; the passes, linked to their source; a star that puts the cinema
  * first in the timetable, its position there, and an arrow to move it up.
  */
-function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filters; onChange: (change: Partial<Filters>) => void }) {
-  const { number, cinema, filters, onChange } = props;
+function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filters; pointed: boolean; onChange: (change: Partial<Filters>) => void }) {
+  const { number, cinema, filters, pointed, onChange } = props;
   const t = useTranslations();
   const date = useDate();
   const on = showsCinema(cinema, filters);
@@ -203,7 +207,7 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
         <button
           aria-pressed={filters.cinemas.includes(cinema.id)}
           onClick={() => onChange(flipCinema(filters, cinema.id))}
-          className={`min-h-11 min-w-0 flex-1 lg:min-h-10 text-left ${on ? "" : "line-through decoration-2"}`}
+          className={`min-h-11 min-w-0 flex-1 lg:min-h-10 text-left ${on ? "" : "line-through decoration-2"} ${pointed ? "lg:underline lg:decoration-accent lg:decoration-4 lg:underline-offset-4 lg:[&>span]:overflow-visible" : ""}`}
         >
           <Stretched text={cinema.name} max={22} min={17} />
         </button>
@@ -235,11 +239,11 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
           aria-label={t("cinemas.favourite", { cinema: cinema.name })}
           aria-pressed={position >= 0}
           onClick={() => onChange({ favourites: flip(favourites, cinema.id) })}
-          className="flex h-11 w-12 items-center justify-end lg:h-10 gap-1 font-sans text-[15px] font-stretch-100%"
+          className="group/star flex h-11 w-12 items-center justify-end lg:h-10 gap-1 font-sans text-[15px] font-stretch-100%"
         >
           {position >= 0 && position + 1}
           <svg aria-hidden width="20" height="20" stroke="currentColor" strokeWidth="1.6" fill={position < 0 ? "none" : "currentColor"}>
-            <path d={STAR} />
+            <path d={STAR} className="group-hover/star:fill-accent" />
           </svg>
         </button>
       </div>

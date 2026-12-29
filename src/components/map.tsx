@@ -25,8 +25,8 @@ const TOP = 12;
 const HEIGHT = 400;
 
 /** The cinemas by their number in the list, favourites as stars. Hidden from screen readers and the keyboard: the list does the same. */
-export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; onChange: (change: Partial<Filters>) => void; className: string }) {
-  const { cinemas, filters, onChange, className } = props;
+export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; pointed: string | null; onPoint: (id: string | null) => void; onChange: (change: Partial<Filters>) => void; className: string }) {
+  const { cinemas, filters, pointed, onPoint, onChange, className } = props;
   const t = useTranslations("map");
   return (
     <div aria-hidden className={`relative bg-panel font-sans font-semibold font-stretch-100% ${className}`}>
@@ -51,8 +51,10 @@ export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; onCh
             key={c.id}
             tabIndex={-1}
             title={c.name}
+            onMouseEnter={() => onPoint(c.id)}
+            onMouseLeave={() => onPoint(null)}
             onClick={() => onChange(nextOnMap(filters, c.id))}
-            className={`absolute grid size-7 -translate-1/2 place-items-center text-[13px] font-extrabold ${on ? "text-dark" : ""}`}
+            className={`${pointed === c.id ? "z-10 scale-140" : ""} absolute transition-transform grid size-7 -translate-1/2 place-items-center text-[13px] font-extrabold ${on ? "text-dark" : ""}`}
             style={{ left: `${(x / 372) * 100}%`, top: `${((y - TOP) / HEIGHT) * 100}%` }}
           >
             <svg

@@ -79,3 +79,14 @@
 @utility ink-light {
   filter: url(#ink) invert(1);
 }
+
+/* Under the mouse, links get a thick line in the day's colour; the footer already has that colour. */
+@media (hover: hover) {
+  .underline:hover {
+    text-decoration-thickness: 4px;
+    text-decoration-color: var(--accent);
+  }
+  footer .underline:hover {
+    text-decoration-color: currentColor;
+  }
+}
