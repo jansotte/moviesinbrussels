@@ -12,12 +12,13 @@ import "../globals.css";
 const anybody = Anybody({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-anybody" });
 const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-archivo" });
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
   const t = await getTranslations();
   const shown = { title: t("title"), description: t("description") };
   // Chat apps show openGraph and opengraph-image.png beside a shared link.
   const metadataBase = new URL("https://www.moviesinbrussels.com");
-  return { ...shown, metadataBase, openGraph: { ...shown, type: "website" }, robots: { index: false } }; // Personal use.
+  return { ...shown, metadataBase, openGraph: { ...shown, type: "website", url: `/${locale}` }, robots: { index: false } }; // Personal use.
 }
 export const viewport: Viewport = {
   themeColor: [
