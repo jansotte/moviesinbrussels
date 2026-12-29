@@ -16,7 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
   const shown = { title: t("title"), description: t("description") };
   // Chat apps show openGraph and opengraph-image.png beside a shared link.
-  return { ...shown, openGraph: { ...shown, type: "website" }, robots: { index: false } }; // Personal use.
+  const metadataBase = new URL("https://www.moviesinbrussels.com");
+  return { ...shown, metadataBase, openGraph: { ...shown, type: "website" }, robots: { index: false } }; // Personal use.
 }
 export const viewport: Viewport = {
   themeColor: [
