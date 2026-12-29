@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import { clock, dayColour, missed, printed } from "@/filters";
 import type { View } from "@/view";
 import { Wordmark } from "./footer";
@@ -47,23 +47,29 @@ function Front({ view }: { view: View }) {
           {t("print.period", { from: long(view.days[0]), to: long(view.days.at(-1)!) })}
         </p>
       </div>
-      <div ref={columns} className="h-[209mm] columns-3 gap-6 px-3 py-5 leading-[1.25] [column-fill:auto]">
-        {view.days.map((d) => (
-          <section key={d} className="mb-[1.2em]">
-            <h2 className="mb-[.3em] break-after-avoid px-[.5em] py-[.25em] font-display text-[1.35em] font-[850] first-letter:uppercase" style={{ background: dayColour(d) }}>
-              {date(d, { weekday: "long", day: "numeric" })}
-            </h2>
-            {lines.every((s) => s.day !== d) && <p>{t("print.none")}</p>}
-            {lines.filter((s) => s.day === d).map((s) => (
-              <p key={s.id} className="flex break-inside-avoid gap-[.6em] py-[.1em]">
-                <strong className="w-[3.1em] shrink-0 font-[850] font-stretch-[85%]">{clock(s.start)}</strong>
-                <span>
-                  <strong>{s.title}</strong>, {s.cinema}
-                </span>
-              </p>
-            ))}
-          </section>
-        ))}
+      {/* Wrapped rather than in CSS columns, which Safari ignores in print. */}
+      <div ref={columns} className="flex h-[209mm] flex-col flex-wrap content-start gap-x-6 px-3 py-5 leading-[1.25] *:w-[calc((100%-3rem)/3)]">
+        {view.days.map((d) => {
+          const [first, ...others] = lines.filter((s) => s.day === d).map((s) => (
+            <p key={s.id} className="flex gap-[.6em] py-[.1em]">
+              <strong className="w-[3.1em] shrink-0 font-[850] font-stretch-[85%]">{clock(s.start)}</strong>
+              <span>
+                <strong>{s.title}</strong>, {s.cinema}
+              </span>
+            </p>
+          ));
+          return (
+            <Fragment key={d}>
+              <div className="not-first:mt-[1.2em]">
+                <h2 className="mb-[.3em] px-[.5em] py-[.25em] font-display text-[1.35em] font-[850] first-letter:uppercase" style={{ background: dayColour(d) }}>
+                  {date(d, { weekday: "long", day: "numeric" })}
+                </h2>
+                {first ?? <p>{t("print.none")}</p>}
+              </div>
+              {others}
+            </Fragment>
+          );
+        })}
       </div>
     </div>
   );
