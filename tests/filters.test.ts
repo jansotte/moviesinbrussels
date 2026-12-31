@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brusselsClock, clock, flipCinema, highlights, inOrder, isOnlyOne, lanes, missed, nextOnMap, NO_GENRE, noFilters, printed, showsScreening, startFrom, type Filters } from "../src/filters";
+import { brusselsClock, clock, flipCinema, highlights, inOrder, isOnlyOne, lanes, missed, nextOnMap, NO_GENRE, noFilters, onlyFavourites, printed, showsScreening, startFrom, type Filters } from "../src/filters";
 import type { CinemaView, ShowingView, View } from "../src/view";
 
 const cinema = (cineville: string, ugc: string) =>
@@ -87,6 +87,14 @@ it("prints rare films with a poster and a text, the only screenings first, on di
   expect(printed(spread, { showings: spread, films: known }, 2).map((s) => s.filmIds[0])).toEqual(["a", "c"]);
   // "a" was also shown earlier today: not its only screening.
   expect(printed(spread, { showings: [...spread, at("a", "2026-12-29")], films: known }, 1).map((s) => s.filmIds[0])).toEqual(["b"]);
+});
+
+it("knows when only the favourites are chosen", () => {
+  const only = (cinemas: string[], favourites: string[]) => onlyFavourites({ ...noFilters, cinemas, favourites });
+  expect(only(["b", "a"], ["a", "b"])).toBe(true);
+  expect(only(["a"], ["a", "b"])).toBe(false);
+  expect(only(["a", "c"], ["a", "b"])).toBe(false);
+  expect(only([], [])).toBe(false);
 });
 
 it("puts favourites first, in the chosen order", () => {

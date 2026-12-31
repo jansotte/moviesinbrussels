@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import type { PassId } from "@/cinemas";
-import { AUDIO, flip, flipCinema, GENRES, NO_GENRE, noFilters, PASSES, showsCinema, startFrom, SUBTITLES, type Filters } from "@/filters";
+import { AUDIO, flip, flipCinema, GENRES, NO_GENRE, noFilters, onlyFavourites, PASSES, showsCinema, startFrom, SUBTITLES, type Filters } from "@/filters";
 import type { CinemaView } from "@/view";
 import { CinemaMap } from "./map";
 import { Mark } from "./mark";
@@ -28,6 +28,7 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
   const manyGenres = t("genres.count", { count: chosen.length });
 
   const shown = cinemas.filter((c) => showsCinema(c, filters)).length;
+  const starred = onlyFavourites(filters);
   const cinemaCount = t("cinemas.count", { count: shown });
 
   const audio = AUDIO.filter((a) => filters.audio.includes(a)).map((a) => t(`version.${a}`)).join(", ");
@@ -56,6 +57,20 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
       <Filter short={shown < cinemas.length ? cinemaCount : t("cinemas.short")} long={cinemaCount} width="lg:w-[980px]">
         <div className="flex items-center gap-5 lg:gap-6">
           <All onClick={() => set({ cinemas: [], startedFrom: [] })} />
+          {filters.favourites.length > 0 && (
+            <button
+              aria-pressed={starred}
+              onClick={() => set({ cinemas: starred ? [] : filters.favourites, startedFrom: [] })}
+              className="flex h-11 items-center font-sans text-sm font-semibold font-stretch-100%"
+            >
+              <span className={`-mx-[7px] flex h-[30px] items-center gap-[5px] px-[7px] ${starred ? "bg-accent text-dark" : ""}`}>
+                <svg aria-hidden width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.6" fill={starred ? "currentColor" : "none"}>
+                  <path d={STAR} />
+                </svg>
+                {t("cinemas.favourites")}
+              </span>
+            </button>
+          )}
           {PASSES.map((id) => {
             const on = filters.startedFrom.includes(id);
             return (

@@ -70,6 +70,7 @@
     "count": "{count, plural, one {# cinéma} other {# cinémas}}",
     "accepts": "Accepte {pass}",
     "source": "Source, vérifiée le {date}",
+    "favourites": "Favoris",
     "favourite": "Favori : {cinema}",
     "moveUp": "Monter {cinema}"
   },

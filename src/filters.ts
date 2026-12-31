@@ -40,6 +40,10 @@ export function flipCinema({ cinemas, startedFrom }: Filters, id: string): Parti
   return { cinemas: chosen, startedFrom: chosen.length ? startedFrom : [] };
 }
 
+/** Whether the cinemas chosen are exactly the favourites. */
+export const onlyFavourites = ({ cinemas, favourites }: Filters) =>
+  favourites.length > 0 && favourites.length === cinemas.length && favourites.every((id) => cinemas.includes(id));
+
 /** A click on the map: chosen, then also favourite, then neither. */
 export function nextOnMap(f: Filters, id: string): Partial<Filters> {
   if (!f.cinemas.includes(id)) return flipCinema(f, id);

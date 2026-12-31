@@ -70,6 +70,7 @@
     "count": "{count, plural, one {# cinema} other {# cinema’s}}",
     "accepts": "Aanvaardt {pass}",
     "source": "Bron, nagekeken op {date}",
+    "favourites": "Favorieten",
     "favourite": "Favoriet: {cinema}",
     "moveUp": "{cinema} omhoog"
   },
