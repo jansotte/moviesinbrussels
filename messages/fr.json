@@ -40,6 +40,13 @@
   "onlyOne": "Séance unique",
   "all": "Tous",
   "show": "Voir les séances",
+  "list": {
+    "label": "Afficher",
+    "cinemas": "Cinémas",
+    "films": "Films",
+    "byTime": "Par heure",
+    "byFilm": "Par film"
+  },
   "genres": {
     "short": "Quoi",
     "all": "Tous les genres",

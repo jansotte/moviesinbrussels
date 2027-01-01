@@ -1,11 +1,11 @@
 import { useTranslations } from "next-intl";
 import { Fragment, useLayoutEffect, useRef } from "react";
-import { clock, dayColour, missed, printed } from "@/filters";
+import { clock, dayColour, missed, printed, titleOf } from "@/filters";
 import type { View } from "@/view";
 import { Wordmark } from "./footer";
 import { Mark } from "./mark";
 import { Ticket } from "./ticket";
-import { filmColours, titleOf, useDate } from "./ui";
+import { filmColours, useDate } from "./ui";
 
 /**
  * The week's rare screenings on a landscape A4, with four films on the back, to fold in four.
@@ -52,7 +52,7 @@ function Front({ view }: { view: View }) {
         {view.days.map((d) => {
           const [first, ...others] = lines.filter((s) => s.day === d).map((s) => (
             <p key={s.id} className="flex gap-[.6em] py-[.1em]">
-              <strong className="w-[3.1em] shrink-0 font-[850] font-stretch-[85%]">{clock(s.start)}</strong>
+              <strong className="w-[3.1em] shrink-0 font-bold">{clock(s.start)}</strong>
               <span>
                 <strong>{s.title}</strong>, {s.cinema}
               </span>
@@ -61,7 +61,7 @@ function Front({ view }: { view: View }) {
           return (
             <Fragment key={d}>
               <div className="not-first:mt-[1.2em]">
-                <h2 className="mb-[.3em] px-[.5em] py-[.25em] font-display text-[1.35em] font-[850] first-letter:uppercase" style={{ background: dayColour(d) }}>
+                <h2 className="mb-[.3em] px-[.5em] py-[.25em] text-[1.25em] font-bold first-letter:uppercase" style={{ background: dayColour(d) }}>
                   {date(d, { weekday: "long", day: "numeric" })}
                 </h2>
                 {first ?? <p>{t("print.none")}</p>}
@@ -93,19 +93,19 @@ function Back({ view, now }: { view: View; now: number }) {
             {/* eslint-disable-next-line @next/next/no-img-element -- TMDB already serves the right size */}
             <img src={film.poster!.replace("w500", "w780")} alt="" className="h-[53%] w-full object-cover" />
             <div className="flex h-[47%] flex-col items-start px-4.5 py-5 text-[13px]">
-              <strong className="px-2.5 py-1.5 font-display text-[15px] leading-none font-extrabold text-dark first-letter:uppercase" style={{ background: dayColour(s.day) }}>
+              <strong className="px-2.5 py-1.5 text-sm leading-none font-bold text-dark first-letter:uppercase" style={{ background: dayColour(s.day) }}>
                 {date(s.day, { weekday: "long", day: "numeric" })}
               </strong>
               <strong
-                className={`mt-3.5 line-clamp-3 font-display leading-[1.02] font-[850] font-stretch-[88%] wrap-break-word ${film.title.length < 12 ? "text-[40px]" : "text-[30px]"}`}
+                className={`mt-3.5 line-clamp-3 leading-[1.08] font-bold wrap-break-word ${film.title.length < 12 ? "text-[34px]" : "text-[26px]"}`}
               >
                 {film.title}
               </strong>
               <p className="mt-2 line-clamp-2 leading-4 font-semibold">{details.filter(Boolean).join(", ")}</p>
               <p className="mt-3 line-clamp-6 leading-[1.42]">{film.synopsis}</p>
               <p className="mt-auto flex w-full items-center justify-between gap-2">
-                <strong className="text-[34px] leading-none font-[850] font-stretch-[80%]">{clock(s.start)}</strong>
-                <strong className="flex items-center gap-2 font-display text-[17px] leading-[1.1] font-[850] font-stretch-[80%]">
+                <strong className="text-[30px] leading-none font-bold">{clock(s.start)}</strong>
+                <strong className="flex items-center gap-2 text-base leading-[1.1] font-bold">
                   <Mark cinemaId={cinema.id} className="size-6.5" />
                   {cinema.name}
                 </strong>

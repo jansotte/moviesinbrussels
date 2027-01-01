@@ -20,9 +20,11 @@ export interface Filters {
   startedFrom: PassId[];
   audio: string[];
   subtitles: string[];
+  /** The screenings listed by film. */
+  byFilm: boolean;
 }
 
-export const noFilters: Filters = { genres: [], cinemas: [], favourites: [], startedFrom: [], audio: [], subtitles: [] };
+export const noFilters: Filters = { genres: [], cinemas: [], favourites: [], startedFrom: [], audio: [], subtitles: [], byFilm: false };
 
 export const accepts = (c: CinemaView, pass: PassId) => c.passes[pass].status === "accepted";
 
@@ -123,6 +125,25 @@ export function printed(coming: ShowingView[], { showings, films }: Pick<View, "
 
 /** Whether it is too late to go: the first 15 minutes are commercials. */
 export const missed = (s: { start: number }, now: number) => now >= s.start + 15;
+
+/** Lists of the items sharing a key, in the order they come. */
+export function grouped<T>(items: T[], key: (item: T) => string): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
+  return [...groups.values()];
+}
+
+/** A screening that refuses a pass stands apart from the cinema's others, with its own logos. */
+export const byCinema = (showings: ShowingView[]) => grouped(showings, (s) => [s.cinemaId, ...s.passExceptions].join());
+
+/** The films with a screening still to come, by title. Films shown together count as one. */
+export const byFilm = (showings: ShowingView[], films: View["films"], now: number | null) =>
+  grouped(showings, (s) => s.filmIds.join())
+    .filter((own) => own.some((s) => now === null || !missed(s, now)))
+    .map((own) => ({ title: titleOf(own[0], films), film: films[own[0].filmIds[0]], showings: own }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+
+export const titleOf = (s: ShowingView, films: View["films"]) => s.filmIds.map((id) => films[id].title).join(" + ");
 
 /** Stacks overlapping blocks: returns the lane of each one, in the order given. */
 export function lanes(blocks: { start: number; end: number }[]): number[] {

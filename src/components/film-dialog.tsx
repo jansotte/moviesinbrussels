@@ -1,6 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, type CSSProperties } from "react";
-import { clock, dayColour, missed } from "@/filters";
+import { byCinema, clock, dayColour, missed } from "@/filters";
 import type { FilmInfo } from "@/db/schema";
 import type { ShowingView, View } from "@/view";
 import { Empty } from "./empty";
@@ -62,7 +62,7 @@ export function FilmDialog({ view, filmId, now, shows, onClear, onSelect, onClos
             <Poster src={film.poster} className="aspect-2/3 w-33 self-start lg:hidden" />
             <div className="flex min-w-0 flex-1 flex-col justify-end gap-2.5 max-lg:pt-10 lg:contents">
               <h2 id="film-title" className="*:line-clamp-none lg:mr-12">
-                <Title film={film} height={54} area={19600} max={44} min={24} on="both" />
+                <Title film={film} height={54} area={19600} size="text-[26px] leading-[1.15] lg:text-3xl" on="both" />
               </h2>
               <div className="flex flex-wrap items-center gap-x-5.5 font-medium">
                 <p>{[film.directors.join(", "), film.year, film.runtime && t("minutes", { n: film.runtime })].filter(Boolean).join(", ")}</p>
@@ -117,13 +117,11 @@ function Day({ view, day, filmId, showings, onSelect }: DayProps) {
   if (showings.length === 0) return null;
   const isToday = day === view.days[0];
   const coloured = view.films[filmId].ink === "dark"; // The strip is then black in light mode.
-  // A screening that refuses a pass gets its own row, with its own logos.
-  const rowOf = (s: ShowingView) => [s.cinemaId, ...s.passExceptions].join();
   return (
     <section className="not-first:before:perforation">
       <div className="px-3.5 lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-x-3 lg:px-4">
         <h3
-          className={`flex items-center gap-1.5 py-1 font-display text-base leading-[1.1] font-extrabold whitespace-nowrap lg:h-8.5 lg:font-stretch-[74%] ${coloured ? "text-(--day) dark:text-inherit" : ""}`}
+          className={`flex items-center gap-1.5 py-1 text-[15px] leading-[1.1] font-semibold whitespace-nowrap lg:h-8.5 ${coloured ? "text-(--day) dark:text-inherit" : ""}`}
           style={{ "--day": dayColour(day) } as CSSProperties}
         >
           <span aria-hidden className={`size-[11px] bg-(--day) ${coloured ? "hidden dark:block" : ""}`} />
@@ -131,17 +129,16 @@ function Day({ view, day, filmId, showings, onSelect }: DayProps) {
           <span className="max-lg:hidden">{isToday ? t("today") : date(day, { weekday: "short", day: "numeric" })}</span>
         </h3>
         <ul>
-          {[...new Set(showings.map(rowOf))].map((row) => {
-            const own = showings.filter((s) => rowOf(s) === row);
+          {byCinema(showings).map((own) => {
             const cinema = view.cinemas.find((c) => c.id === own[0].cinemaId)!;
             return (
               <li
-                key={row}
-                className="grid grid-cols-[142px_minmax(0,1fr)] gap-x-3 pt-1 pb-1.5 lg:grid-cols-[206px_minmax(0,1fr)] lg:pt-[5px] lg:pb-[3px]"
+                key={own[0].id}
+                className="grid grid-cols-[150px_minmax(0,1fr)] gap-x-3 pt-1 pb-1.5 lg:grid-cols-[214px_minmax(0,1fr)] lg:pt-[5px] lg:pb-[3px]"
               >
                 <div className="flex flex-col gap-[5px] pt-[3px] lg:h-[26px] lg:flex-row lg:items-center lg:gap-[9px] lg:pt-0">
                   <strong
-                    className={`flex items-center gap-[7px] font-display text-[17px] leading-[1.1] font-[850] whitespace-nowrap ${cinema.name.length > 12 ? "font-stretch-[68%]" : "font-stretch-[88%]"}`}
+                    className={`flex items-center gap-[7px] leading-[1.1] font-semibold whitespace-nowrap ${cinema.name.length > 12 ? "text-sm" : "text-base"}`}
                   >
                     <Mark cinemaId={cinema.id} className="size-5" />
                     {cinema.name}
@@ -150,12 +147,12 @@ function Day({ view, day, filmId, showings, onSelect }: DayProps) {
                 </div>
                 <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 lg:gap-x-1.5 lg:gap-y-1">
                   {own.map((s) => (
-                    <div key={s.id} className={`text-[13px] leading-4 font-stretch-[90%] ${s.filmIds.length > 1 ? "col-span-full" : ""}`}>
+                    <div key={s.id} className={`text-[13px] leading-4 ${s.filmIds.length > 1 ? "col-span-full" : ""}`}>
                       <a href={s.bookingUrl ?? cinema.website} target="_blank" rel="noreferrer" title={s.room ?? undefined} className="block min-h-11">
                         <span className="sr-only">
                           {t("booking")} {cinema.name}
                         </span>
-                        <strong className="block text-2xl leading-[25px] font-[850] font-stretch-[80%]">{clock(s.start)}</strong>
+                        <strong className="block text-2xl leading-[25px] font-bold">{clock(s.start)}</strong>
                         {describe(s)}
                       </a>
                       {s.filmIds

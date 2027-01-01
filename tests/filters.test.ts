@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brusselsClock, clock, flipCinema, highlights, inOrder, isOnlyOne, lanes, missed, nextOnMap, NO_GENRE, noFilters, onlyFavourites, printed, showsScreening, startFrom, type Filters } from "../src/filters";
+import { brusselsClock, byCinema, byFilm, clock, flipCinema, highlights, inOrder, isOnlyOne, lanes, missed, nextOnMap, NO_GENRE, noFilters, onlyFavourites, printed, showsScreening, startFrom, type Filters } from "../src/filters";
 import type { CinemaView, ShowingView, View } from "../src/view";
 
 const cinema = (cineville: string, ugc: string) =>
@@ -95,6 +95,20 @@ it("knows when only the favourites are chosen", () => {
   expect(only(["a"], ["a", "b"])).toBe(false);
   expect(only(["a", "c"], ["a", "b"])).toBe(false);
   expect(only([], [])).toBe(false);
+});
+
+it("lists the films still to come by title, those shown together as one", () => {
+  const films = { z: { title: "Zoo" }, e: { title: "Été" }, a: { title: "Alien" } } as unknown as View["films"];
+  const at = (start: number, ...filmIds: string[]) => showing({ start, filmIds });
+  const list = [at(600, "a"), at(1200, "z"), at(600, "z"), at(1200, "e"), at(1200, "a", "z")];
+  const titles = (now: number | null) => byFilm(list, films, now).map((f) => [f.title, f.showings.length]);
+  expect(titles(null)).toEqual([["Alien", 1], ["Alien + Zoo", 1], ["Été", 1], ["Zoo", 2]]);
+  expect(titles(900)).toEqual([["Alien + Zoo", 1], ["Été", 1], ["Zoo", 2]]);
+});
+
+it("sets apart a screening that refuses a pass", () => {
+  const list = [showing({}), showing({ passExceptions: ["cineville"] }), showing({})];
+  expect(byCinema(list).map((l) => l.length)).toEqual([2, 1]);
 });
 
 it("puts favourites first, in the chosen order", () => {

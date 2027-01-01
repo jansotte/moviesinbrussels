@@ -29,7 +29,7 @@ export function FinStrip({ fin, over, tomorrow }: { fin: boolean; over: boolean;
       <div className="absolute inset-0 flex flex-col items-center gap-4 px-3 py-3.5">
         {fin && <Letters over={over} upright className="min-h-0 flex-1" />}
         <strong
-          className="mt-auto px-1.5 py-1 font-display text-[15px] font-[850] font-stretch-[76%] text-dark"
+          className="mt-auto px-1.5 py-1 text-sm font-bold text-dark"
           style={{ background: dayColour(tomorrow) }}
         >
           {t("tomorrow")}
@@ -48,7 +48,7 @@ export function FinCard({ over, next, onNext }: { over: boolean; next: string; o
       <Letters over={over} className="h-24" />
       <button
         onClick={onNext}
-        className="mt-4 h-12 w-full font-display text-[17px] font-[850] text-dark focus-visible:outline-white"
+        className="mt-4 h-12 w-full font-bold text-dark focus-visible:outline-white"
         style={{ background: dayColour(next) }}
       >
         {t("seeDay", { day: date(next, { weekday: "long", day: "numeric" }) })}

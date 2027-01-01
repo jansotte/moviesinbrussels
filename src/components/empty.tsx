@@ -15,8 +15,8 @@ export function Empty({ onClear }: { onClear: () => void }) {
           />
         ))}
       </svg>
-      <p className="font-display text-[27px] leading-[1.1] font-[850]">{t("empty")}</p>
-      <button onClick={onClear} className="h-11.5 bg-accent px-5 font-display font-extrabold text-dark">
+      <p className="text-[22px] leading-[1.2] font-bold">{t("empty")}</p>
+      <button onClick={onClear} className="h-11.5 bg-accent px-5 font-bold text-dark">
         {t("clearFilters")}
       </button>
     </div>

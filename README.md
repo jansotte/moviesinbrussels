@@ -53,7 +53,7 @@ not affect the others: its last known screenings stay, marked as not updated.
   entry separate. Add `"lettering": false` when TMDB's title artwork is unusable.
 - **Look**: each film takes its poster's main colour, and its own title artwork from TMDB in the page's
   language, else the film's, else English. `src/match/artwork.ts` picks the colour and refuses artwork
-  that would be unreadable in a single ink; such titles are written in letters stretched to fit.
+  that would be unreadable in a single ink; such titles are written as plain text.
 - **Day**: each day of the week has its colour, used as the page's accent.
 - **Passes**: in `src/cinemas.ts`, with source and date checked.
 

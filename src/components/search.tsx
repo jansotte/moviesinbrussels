@@ -57,7 +57,7 @@ export function Search({ view, now, onSelect }: { view: View; now: number; onSel
             >
               <Poster src={f.thumbnail} className="h-19 w-13" />
               <span className={`grid min-w-0 flex-1 gap-1 py-1 ${f.thumbnail ? "" : "pl-3"}`}>
-                <Title film={f} height={36} area={4200} max={26} min={17} on="film" />
+                <Title film={f} height={36} area={4200} size="text-[17px] leading-[1.2]" on="film" />
                 <span className="truncate">{[f.directors.join(", "), f.year].filter(Boolean).join(", ")}</span>
               </span>
             </button>

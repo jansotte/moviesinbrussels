@@ -10,7 +10,7 @@ export function Footer({ cinemas, updated, onPrint }: { cinemas: CinemaView[]; u
       <div className="grid gap-5.5 bg-accent px-4 pt-6 pb-3.5 text-dark transition-colors lg:gap-6.5 lg:px-6 lg:pt-7 lg:pb-4 [&_:focus-visible]:outline-dark">
         <nav
           aria-label={t("footer.cinemas")}
-          className="grid grid-cols-2 gap-x-4 font-display text-base font-extrabold lg:flex lg:flex-wrap lg:gap-x-5.5 lg:gap-y-2 lg:text-lg"
+          className="grid grid-cols-2 gap-x-4 text-base font-semibold lg:flex lg:flex-wrap lg:gap-x-5.5 lg:gap-y-2"
         >
           {cinemas.map((c) => (
             <a key={c.id} href={c.website} target="_blank" rel="noreferrer" className="underline underline-offset-3 max-lg:py-2.5">
@@ -23,7 +23,7 @@ export function Footer({ cinemas, updated, onPrint }: { cinemas: CinemaView[]; u
             <p>{t("footer.about")}</p>
             <button
               onClick={onPrint}
-              className="mt-2.5 flex h-11 items-center gap-2.5 bg-dark px-3.5 font-display text-[15px] font-extrabold text-white"
+              className="mt-2.5 flex h-11 items-center gap-2.5 bg-dark px-3.5 text-[15px] font-bold text-white"
             >
               <svg aria-hidden width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M4 6V1h9v5M4 12H1V6h15v6h-3M4 10h9v6H4z" />

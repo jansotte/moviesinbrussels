@@ -73,7 +73,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
     setDay(view.days[view.days.indexOf(day) + 1]);
     scrollTo(0, 0);
   };
-  const clearFilters = () => changeFilters({ ...noFilters, favourites: filters.favourites });
+  const clearFilters = () => changeFilters({ ...noFilters, favourites: filters.favourites, byFilm: filters.byFilm });
   const print = async () => {
     if (printing) return; // Still waiting for the posters.
     flushSync(() => setPrinting(true));
@@ -86,7 +86,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
       addEventListener(event, () => (back.abort(), setPrinting(false)), { signal: back.signal });
     }
   };
-  const shared = { view, day, cinemas, showings, now: isToday ? now : null, onSelect: setFilmId };
+  const shared = { view, day, cinemas, showings, now: isToday ? now : null, onSelect: setFilmId, byFilm: filters.byFilm, onByFilm: (byFilm: boolean) => changeFilters({ ...filters, byFilm }) };
 
   return (
     <>
@@ -106,7 +106,7 @@ export function App({ view, loadedAt }: { view: View; loadedAt: number }) {
                 aria-pressed={d === day}
                 aria-label={[i === 0 && t("today"), date(d, { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(", ")}
                 onClick={() => setDay(d)}
-                className="h-[46px] min-w-0 flex-[1_1_0] overflow-hidden font-display text-[15px] font-extrabold whitespace-nowrap text-dark transition-[flex-grow] duration-300 ease-out focus-visible:-outline-offset-4 focus-visible:outline-dark aria-pressed:grow-[2.4] motion-reduce:transition-none lg:h-11 lg:px-4 lg:text-left"
+                className="h-[46px] min-w-0 flex-[1_1_0] overflow-hidden text-[15px] font-semibold whitespace-nowrap text-dark transition-[flex-grow] duration-300 ease-out focus-visible:-outline-offset-4 focus-visible:outline-dark aria-pressed:grow-[2.4] aria-pressed:font-extrabold motion-reduce:transition-none lg:h-11 lg:px-4 lg:text-left"
                 style={{ background: dayColour(d) }}
               >
                 <span className="lg:hidden">{date(d, d === day ? { weekday: "short", day: "numeric" } : { day: "numeric" })}</span>

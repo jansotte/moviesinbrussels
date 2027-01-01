@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { PassId, PassStatus } from "@/cinemas";
 import { PASSES } from "@/filters";
-import type { CinemaView, FilmView, ShowingView, View } from "@/view";
+import type { CinemaView, FilmView, ShowingView } from "@/view";
 
 export const PASS_NAME = { cineville: "Cineville", ugc_unlimited: "UGC Unlimited" };
 
@@ -94,8 +94,6 @@ export function Passes({ cinema, exceptions = [] }: { cinema: CinemaView; except
     </span>
   );
 }
-
-export const titleOf = (s: ShowingView, films: View["films"]) => s.filmIds.map((id) => films[id].title).join(" + ");
 
 /** "VO st FR/NL · Classics" */
 export function useDescribe() {

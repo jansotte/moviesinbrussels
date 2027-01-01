@@ -40,6 +40,13 @@
   "onlyOne": "Enige voorstelling",
   "all": "Alle",
   "show": "Toon voorstellingen",
+  "list": {
+    "label": "Tonen",
+    "cinemas": "Bioscopen",
+    "films": "Films",
+    "byTime": "Per uur",
+    "byFilm": "Per film"
+  },
   "genres": {
     "short": "Wat",
     "all": "Alle genres",

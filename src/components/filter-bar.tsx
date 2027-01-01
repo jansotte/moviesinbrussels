@@ -5,7 +5,6 @@ import { AUDIO, flip, flipCinema, GENRES, NO_GENRE, noFilters, onlyFavourites, P
 import type { CinemaView } from "@/view";
 import { CinemaMap } from "./map";
 import { Mark } from "./mark";
-import { Stretched } from "./title";
 import { Dropdown, PASS_NAME, PassImage, PassLogo, STAR, useDate } from "./ui";
 
 interface Props {
@@ -38,14 +37,14 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
   const choices = filters.audio.length + filters.subtitles.length;
 
   return (
-    <div className="grid grid-cols-3 gap-2.5 font-display text-[17px] font-bold font-stretch-[78%] whitespace-nowrap lg:flex lg:items-center lg:font-stretch-[85%]">
+    <div className="grid grid-cols-3 gap-2.5 font-semibold whitespace-nowrap lg:flex lg:items-center">
       <Filter
         short={chosen.length > 1 ? manyGenres : (chosen[0] ?? t("genres.short"))}
         long={chosen.length > 2 ? manyGenres : chosen.join(", ") || t("genres.all")}
         width="lg:w-[600px]"
       >
         <All onClick={() => set({ genres: [] })} />
-        <div className="-ml-[7px] flex flex-wrap gap-x-[5px] gap-y-2 pt-1 text-[23px] lg:gap-y-2.5 lg:text-[27px]">
+        <div className="-ml-[7px] flex flex-wrap gap-x-[5px] gap-y-2 pt-1 text-lg lg:gap-y-2.5 lg:text-xl">
           {genres.map((g) => (
             <Word key={g} on={filters.genres.includes(g)} faded={chosen.length > 0} onClick={() => set({ genres: flip(filters.genres, g) })}>
               {genreName(g)}
@@ -61,7 +60,7 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
             <button
               aria-pressed={starred}
               onClick={() => set({ cinemas: starred ? [] : filters.favourites, startedFrom: [] })}
-              className="flex h-11 items-center font-sans text-sm font-semibold font-stretch-100%"
+              className="flex h-11 items-center text-sm font-semibold"
             >
               <span className={`-mx-[7px] flex h-[30px] items-center gap-[5px] px-[7px] ${starred ? "bg-accent text-dark" : ""}`}>
                 <svg aria-hidden width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.6" fill={starred ? "currentColor" : "none"}>
@@ -115,7 +114,7 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
           </Word>
           <span aria-hidden className="mx-1 mb-2 h-5 w-px bg-mute lg:mx-2 lg:mb-0 lg:h-auto lg:self-stretch" />
           <span role="group" aria-label={t("version.dubbedIn")}>
-            <span aria-hidden className="block px-[7px] font-sans text-[13px] leading-[18px] font-normal font-stretch-100% text-mute">
+            <span aria-hidden className="block px-[7px] text-[13px] leading-[18px] font-normal text-mute">
               {t("version.dubbedIn")}
             </span>
             <span className="flex gap-1.5">
@@ -139,7 +138,7 @@ export function FilterBar({ cinemas, filters, onChange }: Props) {
             </Word>
           ))}
         </VersionRow>
-        <p className="border-t-3 border-ink pt-2 font-sans text-[13px] font-normal font-stretch-100% whitespace-normal text-mute">
+        <p className="border-t-3 border-ink pt-2 text-[13px] font-normal whitespace-normal text-mute">
           {t("version.unstatedHidden")}
         </p>
       </Filter>
@@ -166,7 +165,7 @@ function Filter({ short, long, width, children }: { short: string; long: string;
       <div className="px-4 py-3.5 max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto">{children}</div>
       <button
         onClick={(e) => (e.currentTarget.closest("details")!.open = false)}
-        className="h-14 shrink-0 bg-accent font-extrabold font-stretch-100% text-dark focus-visible:-outline-offset-4 focus-visible:outline-dark lg:hidden"
+        className="h-14 shrink-0 bg-accent font-extrabold text-dark focus-visible:-outline-offset-4 focus-visible:outline-dark lg:hidden"
       >
         {t("show")}
       </button>
@@ -176,7 +175,7 @@ function Filter({ short, long, width, children }: { short: string; long: string;
 
 function All({ onClick }: { onClick: () => void }) {
   return (
-    <button onClick={onClick} className="h-11 font-sans text-sm font-semibold font-stretch-100% underline underline-offset-4">
+    <button onClick={onClick} className="h-11 text-sm font-semibold underline underline-offset-4">
       {useTranslations()("all")}
     </button>
   );
@@ -194,8 +193,8 @@ function Word({ on, faded, onClick, children }: { on: boolean; faded: boolean; o
 function VersionRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div role="group" aria-label={label} className="items-end border-t-3 border-ink py-2.5 lg:flex">
-      <strong className="block w-29 shrink-0 font-sans text-[15px] font-bold font-stretch-100% lg:text-base lg:leading-[38px]">{label}</strong>
-      <div className="-ml-[7px] flex items-end gap-1.5 text-[22px] lg:text-[27px]">{children}</div>
+      <strong className="block w-29 shrink-0 text-[15px] font-bold lg:text-base lg:leading-[38px]">{label}</strong>
+      <div className="-ml-[7px] flex items-end gap-1.5 text-lg lg:text-xl">{children}</div>
     </div>
   );
 }
@@ -215,16 +214,16 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
   return (
     <>
       <div className={`flex items-center ${on ? "" : "text-mute"}`}>
-        <span aria-hidden className="w-6 shrink-0 font-sans text-[15px] font-stretch-100% max-lg:hidden">
+        <span aria-hidden className="w-6 shrink-0 text-[15px] max-lg:hidden">
           {number}
         </span>
         <Mark cinemaId={cinema.id} className="mr-2 size-5.5" />
         <button
           aria-pressed={filters.cinemas.includes(cinema.id)}
           onClick={() => onChange(flipCinema(filters, cinema.id))}
-          className={`min-h-11 min-w-0 flex-1 lg:min-h-10 text-left ${on ? "" : "line-through decoration-2"} ${pointed ? "lg:underline lg:decoration-accent lg:decoration-4 lg:underline-offset-4 lg:[&>span]:overflow-visible" : ""}`}
+          className={`min-h-11 min-w-0 flex-1 text-left text-[17px] lg:min-h-10 lg:text-sm ${on ? "" : "line-through decoration-2"} ${pointed ? "lg:underline lg:decoration-accent lg:decoration-4 lg:underline-offset-4" : ""}`}
         >
-          <Stretched text={cinema.name} max={22} min={17} />
+          {cinema.name}
         </button>
         <span className="w-6 shrink-0">
           {position > 0 && (
@@ -254,7 +253,7 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
           aria-label={t("cinemas.favourite", { cinema: cinema.name })}
           aria-pressed={position >= 0}
           onClick={() => onChange({ favourites: flip(favourites, cinema.id) })}
-          className="group/star flex h-11 w-12 items-center justify-end lg:h-10 gap-1 font-sans text-[15px] font-stretch-100%"
+          className="group/star flex h-11 w-12 items-center justify-end lg:h-10 gap-1 text-[15px]"
         >
           {position >= 0 && position + 1}
           <svg aria-hidden width="20" height="20" stroke="currentColor" strokeWidth="1.6" fill={position < 0 ? "none" : "currentColor"}>
@@ -263,7 +262,7 @@ function CinemaChoice(props: { number: number; cinema: CinemaView; filters: Filt
         </button>
       </div>
       {conditions.length > 0 && (
-        <p className="-mt-1 pb-1.5 lg:pl-6 font-sans text-[13px] leading-4 font-normal font-stretch-100% whitespace-normal text-mute first-letter:uppercase">
+        <p className="-mt-1 pb-1.5 lg:pl-6 text-[13px] leading-4 font-normal whitespace-normal text-mute first-letter:uppercase">
           {conditions.map((c) => t(`passConditions.${c}` as "passConditions.onSiteOnly")).join(", ")}
         </p>
       )}

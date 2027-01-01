@@ -40,6 +40,13 @@
   "onlyOne": "One screening only",
   "all": "All",
   "show": "Show screenings",
+  "list": {
+    "label": "List by",
+    "cinemas": "Cinemas",
+    "films": "Films",
+    "byTime": "By time",
+    "byFilm": "By film"
+  },
   "genres": {
     "short": "What",
     "all": "All genres",

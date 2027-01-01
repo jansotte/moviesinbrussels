@@ -30,7 +30,7 @@ export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; poin
   const { cinemas, filters, pointed, onPoint, onChange, className } = props;
   const t = useTranslations("map");
   return (
-    <div aria-hidden className={`relative bg-panel font-sans font-semibold font-stretch-100% ${className}`}>
+    <div aria-hidden className={`relative bg-panel font-semibold ${className}`}>
       <svg viewBox={`0 ${TOP} 372 ${HEIGHT}`} fill="none" className="block w-full text-sm text-mute">
         <path
           d="M150 30L231 55 288 77 311 123 309 173 292 227 260 260 207 290 163 320 127 323 83 183 76 127 103 83z"
