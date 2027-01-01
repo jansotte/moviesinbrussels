@@ -85,7 +85,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect, byFilm,
             <section
               key={own[0]?.id ?? name}
               aria-label={name}
-              className={`grid grid-cols-[176px_minmax(0,1fr)] ${byFilm ? "border-t border-mute/30" : "dotted-top"}`}
+              className="dotted-top grid grid-cols-[176px_minmax(0,1fr)]"
             >
               <div className="sticky left-0 z-10 bg-bg py-2.5 pr-2">{head}</div>
               <div className="relative" style={{ minHeight: (Math.max(-1, ...lane) + 1) * laneHeight + 10 }}>
@@ -126,7 +126,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect, byFilm,
                 {nowVisible && (
                   <span
                     aria-hidden
-                    className={`pointer-events-none absolute bottom-0 w-1 -translate-x-1/2 bg-accent ${byFilm ? "-top-px" : "-top-3"}`}
+                    className="pointer-events-none absolute -top-2 bottom-0 w-1 -translate-x-1/2 bg-accent"
                     style={{ left: x(now) }}
                   />
                 )}
@@ -136,7 +136,7 @@ export function Timetable({ view, day, cinemas, showings, now, onSelect, byFilm,
         })}
         {byFilm && (
           <>
-            {rows.length === 0 && <p className="border-t border-mute/30 py-3 text-[15px] text-mute">{t("dayOver")}</p>}
+            {rows.length === 0 && <p className="dotted-top pb-3 text-[15px] text-mute">{t("dayOver")}</p>}
             <Failing cinemas={cinemas} />
             <Notes cinemas={cinemas} day={day} />
           </>
@@ -218,7 +218,7 @@ function Notes({ cinemas, day }: { cinemas: CinemaView[]; day: string }) {
   const notes = cinemas.filter((c) => c.days[day].status !== "screenings" || c.days[day].partial);
   if (notes.length === 0) return null;
   return (
-    <ul className="grid gap-2 border-mute/30 pt-4 text-sm text-mute not-first:border-t max-lg:px-4">
+    <ul className="grid gap-2 border-mute/30 pt-4 text-sm text-mute not-first:border-t max-lg:px-4 lg:border-0! lg:dotted-top lg:pt-4!">
       {notes.map((c) => (
         <li key={c.id}>
           <strong className="text-ink">{c.name}</strong>{" "}

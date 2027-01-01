@@ -57,8 +57,8 @@
 }
 /* A row of dots above, where the page would tear. */
 @utility dotted-top {
-  padding-top: 12px;
-  background: radial-gradient(circle, var(--ink) 2.5px, transparent 3px) center 3px / 11px 6px repeat-x;
+  padding-top: 8px;
+  background: radial-gradient(circle, var(--ink) 1.5px, transparent 2px) center 3px / 8px 4px repeat-x;
 }
 /* A notch on each side. */
 @utility ticket {
