@@ -85,7 +85,8 @@
     "north": "way up north,",
     "heysel": "at Heysel",
     "canal": "canal",
-    "east": "further east"
+    "further": "further",
+    "east": "east"
   },
   "version": {
     "short": "Language",

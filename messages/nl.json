@@ -85,7 +85,8 @@
     "north": "helemaal boven,",
     "heysel": "op de Heizel",
     "canal": "kanaal",
-    "east": "verder oostwaarts"
+    "further": "verder",
+    "east": "oostwaarts"
   },
   "version": {
     "short": "Taal",

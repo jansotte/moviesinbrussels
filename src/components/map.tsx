@@ -37,12 +37,13 @@ export function CinemaMap(props: { cinemas: CinemaView[]; filters: Filters; poin
           className="fill-[light-dark(#fff,#3a3633)]"
         />
         <path d="M-8 186L30 150 68 121 95 77 143 22 164-14" stroke="#8fc7ff" strokeWidth="13" />
-        <path d="M318 278h34M343 270l10 8-10 8M60 98V66M52 75l8-10 8 10" stroke="var(--ink)" strokeWidth="2.5" />
+        <path d="M328 215h34M353 207l10 8-10 8M60 98V66M52 75l8-10 8 10" stroke="var(--ink)" strokeWidth="2.5" />
         <g fill="currentColor">
           <text x="12" y="36">{t("north")}</text>
           <text x="12" y="53">{t("heysel")}</text>
           <text x="12" y="216">{t("canal")}</text>
-          <text x="362" y="317" textAnchor="end">{t("east")}</text>
+          <text x="364" y="182" textAnchor="end">{t("further")}</text>
+          <text x="364" y="199" textAnchor="end">{t("east")}</text>
         </g>
       </svg>
       {cinemas.map((c, i) => {
